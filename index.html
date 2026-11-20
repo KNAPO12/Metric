@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Финансовый и логистический дашборд v2.1 (с подсказками)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.55;
+    }
+    .hint-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-[#0B0F19] dark:text-slate-100 antialiased min-h-screen transition-colors">
+
+  <!-- Шапка -->
+  <header class="bg-white dark:bg-[#131B2E] border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+          Операционный и финансовый симулятор
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Нажимайте на значок <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 dark:bg-blue-900/70 text-blue-700 dark:text-blue-300 font-bold text-[10px]">?</span> рядом с любым показателем, чтобы увидеть объяснение и живой расчёт
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="save-status" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium px-2 py-1 bg-emerald-50 dark:bg-emerald-950/50 rounded-md">
+          Автосохранение
+        </span>
+        <button id="btn-glossary" class="px-3 py-1.5 text-xs font-semibold bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/70 transition">
+          ? Справочник формул
+        </button>
+        <button id="btn-theme" class="px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          Тёмная тема
+        </button>
+        <label class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer">
+          Импорт JSON
+          <input id="file-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-export-json" class="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+          Экспорт JSON
+        </button>
+        <button id="btn-reset-all" class="px-3 py-1.5 text-xs font-medium bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/60 transition">
+          Сброс
+        </button>
+      </div>
+    </div>
+
+    <!-- Вкладки -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap gap-2">
+      <button data-tab="finance" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg border transition">
+        1. Экономика, товары, налоги и премии
+      </button>
+      <button data-tab="scenarios" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg border transition">
+        2. Сравнение сценариев <span id="scenarios-count-badge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded bg-slate-200 dark:bg-slate-700">0</span>
+      </button>
+      <button data-tab="kpi" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg border transition">
+        3. KPI: План/Факт и мелкие накладные
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== ВКЛАДКА 1: ФИНАНСЫ ==================== -->
+    <section id="tab-finance" class="space-y-6">
+
+      <!-- Предупреждение об убыточности -->
+      <div id="unprofitable-alert" class="hidden bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 rounded-xl p-4 text-sm font-medium">
+        Внимание: переменные затраты (доставка + переменные премии + возвраты + налог с выручки) перекрывают валовую маржу заказа.
+        Каждая отгрузка приносит убыток — точка безубыточности недостижима. Поднимите наценку, объём заказа или снизьте переменные расходы.
+      </div>
+
+      <!-- Панель KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-[#131B2E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Средний чек и валовая маржа заказа</span>
+            <button type="button" data-hint="order_rev" title="Как это считается?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <div id="kpi-order-rev" class="text-2xl font-bold text-slate-900 dark:text-white mt-1">—</div>
+          <div id="kpi-order-margin" class="text-xs text-slate-500 dark:text-slate-400 mt-1">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-[#131B2E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Чистый вклад 1 накладной</span>
+            <button type="button" data-hint="contribution" title="Что такое чистый вклад?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <div id="kpi-contribution" class="text-2xl font-bold mt-1">—</div>
+          <div id="kpi-var-details" class="text-xs text-slate-500 dark:text-slate-400 mt-1">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-[#131B2E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Мин. чек на окупаемость доставки</span>
+            <button type="button" data-hint="min_order" title="Как считается минимальный чек?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <div id="kpi-min-order" class="text-2xl font-bold text-slate-900 dark:text-white mt-1">—</div>
+          <div id="kpi-delivery-share" class="text-xs text-slate-500 dark:text-slate-400 mt-1">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-[#131B2E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Точка безубыточности / мес</span>
+            <button type="button" data-hint="breakeven" title="Что такое точка безубыточности и как её считать?" class="hint-btn bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <div id="kpi-breakeven" class="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">—</div>
+          <div id="kpi-breakeven-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-[#131B2E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Постоянные + фикс. премии + налог/мес</span>
+            <button type="button" data-hint="fixed_total" title="Из чего складываются постоянные затраты?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <div id="kpi-fixed-total" class="text-2xl font-bold text-slate-900 dark:text-white mt-1">—</div>
+          <div id="kpi-fixed-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">—</div>
+        </div>
+
+        <div class="bg-white dark:bg-[#131B2E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Чистая прибыль в месяц</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-quick-save-scenario" class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition">
+                + В сценарии
+              </button>
+              <button type="button" data-hint="net_profit" title="Что такое чистая прибыль, рентабельность и запас прочности?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+            </div>
+          </div>
+          <div id="kpi-net-profit" class="text-2xl font-bold mt-1">—</div>
+          <div id="kpi-net-margin" class="text-xs text-slate-500 dark:text-slate-400 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Блок 1: Ассортимент (мульти-товар) -->
+      <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-slate-900 dark:text-white">Ассортимент в среднем заказе (корзина товаров)</h2>
+              <button type="button" data-hint="skus" title="Как работает корзина и разница между наценкой и маржой" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Включайте/выключайте позиции галочками или добавляйте свои — средний чек и наценка пересчитаются автоматически</p>
+          </div>
+          <span id="sku-summary-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            —
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2 pr-2 w-8">Вкл</th>
+                <th class="py-2 pr-3">Наименование</th>
+                <th class="py-2 pr-3 w-28">Закупка (₽)</th>
+                <th class="py-2 pr-3 w-24">Наценка %</th>
+                <th class="py-2 pr-3 w-24">Шт. в заказе</th>
+                <th class="py-2 pr-3 w-28 text-right">Цена прод.</th>
+                <th class="py-2 pr-3 w-28 text-right">Маржа / заказ</th>
+                <th class="py-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="sku-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <form id="form-add-sku" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="new-sku-name" type="text" required placeholder="Название товара (напр. Масло подсолнечное)" class="sm:col-span-5 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-sku-buy" type="number" min="1" step="1" required placeholder="Закупка ₽" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-sku-markup" type="number" min="0" step="0.5" required placeholder="Наценка %" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-sku-qty" type="number" min="0.1" step="0.5" required placeholder="Шт/заказ" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <button type="submit" class="sm:col-span-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">+</button>
+        </form>
+      </div>
+
+      <!-- Блок 2: Логистика, объём, налоги и возвраты -->
+      <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Логистика, объём продаж, налоги и возвраты</h2>
+            <button type="button" data-hint="logistics_tax" title="Как считаются доставка, возвраты и налоги" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-preset="base" class="preset-btn px-2.5 py-1 text-xs rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium">
+              База (5 000 ₽ / 10 т.)
+            </button>
+            <button data-preset="dense_route" class="preset-btn px-2.5 py-1 text-xs rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 font-medium">
+              Как в отчёте (5 242 ₽ / 12,8 т.)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div>
+            <label for="in-trip-cost" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Стоимость рейса (₽)</label>
+            <input id="in-trip-cost" type="number" min="0" step="100" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <input id="sl-trip-cost" type="range" min="1000" max="15000" step="100" class="w-full mt-2 accent-blue-600" />
+            <p class="text-[11px] text-slate-400 mt-1">Топливо + водитель + авто за 1 выезд</p>
+          </div>
+
+          <div>
+            <label for="in-orders-trip" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Точек в рейсе (шт.)</label>
+            <input id="in-orders-trip" type="number" min="1" step="0.2" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <input id="sl-orders-trip" type="range" min="1" max="30" step="0.2" class="w-full mt-2 accent-blue-600" />
+            <p class="text-[11px] text-slate-400 mt-1">Чем больше точек, тем дешевле 1 доставка</p>
+          </div>
+
+          <div>
+            <label for="in-monthly-orders" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Накладных в месяц</label>
+            <input id="in-monthly-orders" type="number" min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <input id="sl-monthly-orders" type="range" min="50" max="1500" step="10" class="w-full mt-2 accent-blue-600" />
+            <p class="text-[11px] text-slate-400 mt-1">Ваш плановый объём отгрузок за месяц</p>
+          </div>
+
+          <div>
+            <label for="in-returns-pct" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Возвраты / бой (% выр.)</label>
+            <input id="in-returns-pct" type="number" min="0" max="30" step="0.5" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <input id="sl-returns-pct" type="range" min="0" max="15" step="0.5" class="w-full mt-2 accent-blue-600" />
+            <p class="text-[11px] text-slate-400 mt-1">Потери от брака, просрочки и возвратов</p>
+          </div>
+
+          <div>
+            <label for="in-tax-mode" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Налоговый режим</label>
+            <select id="in-tax-mode" class="w-full px-2.5 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg">
+              <option value="none">Без налога (0%)</option>
+              <option value="usn_rev">УСН Доходы (% выр.)</option>
+              <option value="usn_profit">УСН Дох−Расх (% приб.)</option>
+            </select>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Ставка %:</span>
+              <input id="in-tax-rate" type="number" min="0" max="50" step="0.5" class="w-20 px-2 py-1 text-xs border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" />
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">УСН 6% берётся с оборота, 15% — с прибыли</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Блок 3: Прочие расходы и премии сотрудникам -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Постоянные и прочие расходы -->
+        <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Постоянные и прочие расходы</h2>
+                <button type="button" data-hint="expenses" title="Что относить к постоянным расходам?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Аренда, оклады, 1С, связь, ремонт, охрана</p>
+            </div>
+            <span id="sum-expenses-badge" class="text-sm font-bold bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">0 ₽</span>
+          </div>
+
+          <div id="expenses-list" class="space-y-2 flex-1"></div>
+
+          <form id="form-add-expense" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
+            <input id="new-exp-name" type="text" required placeholder="Статья (напр. Охрана и свет)" class="flex-1 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <input id="new-exp-amount" type="number" min="0" step="500" required placeholder="Сумма ₽/мес" class="w-full sm:w-36 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <button type="submit" class="px-4 py-2 text-sm font-medium bg-slate-900 dark:bg-blue-600 text-white rounded-lg hover:opacity-90 transition shrink-0">
+              + Добавить
+            </button>
+          </form>
+        </div>
+
+        <!-- Премии сотрудникам -->
+        <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Премии и мотивация сотрудников</h2>
+                <button type="button" data-hint="bonuses" title="Как работают 3 типа премий?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Фикс в месяц, % от выручки или ₽ за накладную</p>
+            </div>
+            <span id="sum-bonuses-badge" class="text-sm font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-lg">0 ₽</span>
+          </div>
+
+          <div id="bonuses-list" class="space-y-2 flex-1"></div>
+
+          <form id="form-add-bonus" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="new-bonus-name" type="text" required placeholder="Премия (напр. Бонус супервайзеру)" class="flex-1 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+              <select id="new-bonus-type" class="px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg">
+                <option value="fixed">Фикс (₽ / мес)</option>
+                <option value="pct_revenue">% от выручки</option>
+                <option value="per_order">₽ за накладную</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <input id="new-bonus-val" type="number" min="0" step="0.1" required placeholder="Значение (₽ или %)" class="flex-1 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+              <button type="submit" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition shrink-0">
+                + Добавить премию
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Графики -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-white">График точки безубыточности</h3>
+            <button type="button" data-hint="chart_be" title="Как читать этот график?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Выручка против полных затрат (с учётом всех включённых расходов, премий, возвратов и УСН с выручки)</p>
+          <div class="h-80 relative">
+            <canvas id="chart-breakeven"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Месячный P&amp;L (структура выручки)</h3>
+            <button type="button" data-hint="chart_pnl" title="Что такое P&L?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Распределение денег по статьям за месяц</p>
+          <div class="h-80 relative">
+            <canvas id="chart-pnl"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 2: СРАВНЕНИЕ СЦЕНАРИЕВ ==================== -->
+    <section id="tab-scenarios" class="hidden space-y-6">
+      <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-slate-900 dark:text-white">Сравнение бизнес-сценариев</h2>
+              <button type="button" data-hint="scenarios" title="Как пользоваться сравнением сценариев?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Сохраняйте снимки текущих расчётов с вкладки 1, чтобы сравнивать варианты (наценка, штат, премии, налоги) рядом</p>
+          </div>
+
+          <form id="form-save-scenario" class="flex gap-2">
+            <input id="new-scenario-name" type="text" required placeholder="Название (напр. УСН 6% + Премии)" class="w-56 sm:w-64 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+            <button type="submit" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition shrink-0">
+              Сохранить текущий
+            </button>
+          </form>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2 pr-3">Сценарий</th>
+                <th class="py-2 pr-3 text-right">Ср. чек</th>
+                <th class="py-2 pr-3 text-right">Накл/мес</th>
+                <th class="py-2 pr-3 text-right">Выручка</th>
+                <th class="py-2 pr-3 text-right">Пост. + ФОТ</th>
+                <th class="py-2 pr-3 text-right">Премии</th>
+                <th class="py-2 pr-3 text-right">Налог</th>
+                <th class="py-2 pr-3 text-right">Безуб. (накл.)</th>
+                <th class="py-2 pr-3 text-right">Чистая прибыль</th>
+                <th class="py-2 text-right w-24">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="scenarios-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ВКЛАДКА 3: KPI И МЕЛКИЕ НАКЛАДНЫЕ ==================== -->
+    <section id="tab-kpi" class="hidden space-y-6">
+
+      <!-- План / Факт -->
+      <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+        <div class="mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Контроль выполнения: План / Факт</h2>
+            <button type="button" data-hint="plan_fact" title="Как считается План/Факт?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Формула: (Факт ÷ План) × 100%. Всегда делим Факт на План!</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2 pr-3">Код</th>
+                <th class="py-2 pr-3">Показатель</th>
+                <th class="py-2 pr-3 w-28">План</th>
+                <th class="py-2 pr-3 w-28">Факт</th>
+                <th class="py-2 pr-3 w-24 text-right">Откл.</th>
+                <th class="py-2 pr-3 w-24 text-right">% вып.</th>
+                <th class="py-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="kpi-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <form id="form-add-kpi" class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="new-kpi-code" type="text" placeholder="Код" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-kpi-name" type="text" required placeholder="Название показателя" class="sm:col-span-5 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-kpi-plan" type="number" min="0" required placeholder="План" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-kpi-fact" type="number" min="0" required placeholder="Факт" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <button type="submit" class="sm:col-span-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700">+</button>
+        </form>
+      </div>
+
+      <!-- Мелкие накладные + Импорт Excel -->
+      <div class="bg-white dark:bg-[#131B2E] rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-slate-900 dark:text-white">Доля мелких накладных (меньше 5 000 ₽) по командам</h2>
+              <button type="button" data-hint="small_invoices" title="Как считается доля мелких накладных и что такое пунктир?" class="hint-btn bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-300 hover:bg-blue-600 hover:text-white">?</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Можно редактировать вручную или загрузить таблицу из Excel / 1С</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition cursor-pointer">
+              Загрузить Excel / CSV
+              <input id="file-import-excel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+            <button id="btn-download-template" class="px-3 py-1.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              Скачать шаблон Excel
+            </button>
+            <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1">
+              <label for="in-norm-pct" class="text-xs font-medium text-slate-600 dark:text-slate-300">Пунктир %:</label>
+              <input id="in-norm-pct" type="number" min="1" max="50" step="0.5" class="w-16 px-1.5 py-0.5 text-sm font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded" />
+              <span id="teams-total-badge" class="text-xs font-semibold px-2 py-0.5 rounded">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="excel-import-msg" class="hidden text-xs px-3 py-2 rounded-lg"></div>
+
+        <div class="h-80 relative">
+          <canvas id="chart-teams"></canvas>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2 pr-3">Команда</th>
+                <th class="py-2 pr-3">Супервайзер</th>
+                <th class="py-2 pr-3 w-28">Мелкие</th>
+                <th class="py-2 pr-3 w-28">Крупные</th>
+                <th class="py-2 pr-3 w-20 text-right">Всего</th>
+                <th class="py-2 pr-3 w-24 text-right">Доля %</th>
+                <th class="py-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody id="teams-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <form id="form-add-team" class="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="new-team-name" type="text" required placeholder="Команда" class="sm:col-span-3 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-team-sup" type="text" placeholder="Супервайзер" class="sm:col-span-4 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-team-small" type="number" min="0" required placeholder="Мелкие" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <input id="new-team-large" type="number" min="0" required placeholder="Крупные" class="sm:col-span-2 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg" />
+          <button type="submit" class="sm:col-span-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700">+</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== МОДАЛЬНОЕ ОКНО ПОДСКАЗКИ / СПРАВОЧНИКА ==================== -->
+  <div id="hint-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white dark:bg-[#131B2E] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-900/70 text-blue-700 dark:text-blue-300 font-bold text-sm">?</span>
+          <h3 id="hint-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Подсказка</h3>
+        </div>
+        <button id="hint-modal-close" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
+      </div>
+      <div id="hint-modal-body" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-end">
+        <button id="hint-modal-ok" class="px-4 py-1.5 text-sm font-medium bg-slate-900 dark:bg-blue-600 text-white rounded-lg hover:opacity-90 transition">
+          Понятно
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'logistics_finance_simulator_v2';
+
+      const createDefaultState = () => ({
+        theme: 'light',
+        activeTab: 'finance',
+        skus: [
+          { id: 'sku_1', name: 'Гель для мытья посуды 5 л', purchase: 400, markup: 25, qty: 12, active: true },
+          { id: 'sku_2', name: 'Средство для пола 5 л (шаблон)', purchase: 320, markup: 30, qty: 4, active: false },
+          { id: 'sku_3', name: 'Бумажные полотенца HoReCa (шаблон)', purchase: 250, markup: 35, qty: 4, active: false }
+        ],
+        params: {
+          tripCost: 5000,
+          ordersPerTrip: 10,
+          monthlyOrders: 350,
+          returnsPct: 0,
+          taxMode: 'none',
+          taxRate: 6
+        },
+        expenses: [
+          { id: 'exp_1', name: 'Аренда склада', amount: 120000, active: true },
+          { id: 'exp_2', name: 'Базовый ФОТ (оклады)', amount: 80000, active: true },
+          { id: 'exp_3', name: '1С, ГЛОНАСС и связь', amount: 15000, active: false }
+        ],
+        bonuses: [
+          { id: 'bon_1', name: 'Премия складу (за сборку без ошибок)', type: 'fixed', value: 20000, active: false },
+          { id: 'bon_2', name: 'Бонус менеджерам (% от выручки)', type: 'pct_revenue', value: 1.5, active: false },
+          { id: 'bon_3', name: 'Доплата водителю за накладную', type: 'per_order', value: 50, active: false }
+        ],
+        scenarios: [],
+        kpis: [
+          { id: 'kpi_1', code: '15.1', metric: 'Приёмка без расхождений', plan: 13, fact: 13 },
+          { id: 'kpi_2', code: '15.1', metric: 'Проведённые инвентаризации', plan: 10, fact: 4 },
+          { id: 'kpi_3', code: '15.2', metric: 'Заказы укомплектованы без ошибок', plan: 843, fact: 837 },
+          { id: 'kpi_4', code: '17.1', metric: 'Доставлено заказов без расхождений', plan: 843, fact: 819 }
+        ],
+        normPct: 10,
+        teams: [
+          { id: 'tm_1', team: 'Фуд-3', supervisor: 'Абдуллаев Саид', small: 39, large: 123 },
+          { id: 'tm_2', team: 'Статус-1', supervisor: 'Сайпуев Михаил', small: 12, large: 45 },
+          { id: 'tm_3', team: 'Химия-1', supervisor: 'Абдурзаев Рустам', small: 15, large: 72 },
+          { id: 'tm_4', team: 'Статус-2', supervisor: 'Салахов Эльмудин', small: 19, large: 101 },
+          { id: 'tm_5', team: 'Фуд-2', supervisor: 'Ибрагимов Ибрагим', small: 18, large: 143 },
+          { id: 'tm_6', team: 'Фуд-1', supervisor: 'Гаджиев Юсуф', small: 17, large: 159 },
+          { id: 'tm_7', team: 'Химия-2', supervisor: 'Ибрагимов Мухаммад', small: 4, large: 61 },
+          { id: 'tm_8', team: 'Фуд-4', supervisor: 'Ибрагимов Шамиль', small: 2, large: 132 }
+        ]
+      });
+
+      const loadState = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            params: { ...def.params, ...(parsed.params || {}) }
+          };
+        } catch (err) {
+          console.warn('Сброс повреждённого состояния localStorage:', err);
+          return createDefaultState();
+        }
+      };
+
+      const saveState = (st) => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+          const badge = document.getElementById('save-status');
+          if (badge) {
+            badge.textContent = 'Сохранено';
+            setTimeout(() => { badge.textContent = 'Автосохранение'; }, 1000);
+          }
+        } catch (err) {
+          console.warn('Не удалось сохранить в localStorage:', err);
+        }
+      };
+
+      let state = loadState();
+      let breakevenChart = null;
+      let pnlChart = null;
+      let teamsChart = null;
+
+      const fmtRub = (v) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Math.round(v)) + ' ₽';
+      const fmtNum = (v, d = 1) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: d }).format(v);
+      const fmtPct = (v) => new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v) + '%';
+      const uid = (p) => `${p}_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+      const escapeHtml = (s) => String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+      // ==================== МАТЕМАТИЧЕСКОЕ ЯДРО ====================
+
+      const calculateFinance = (st) => {
+        let orderRevenue = 0;
+        let orderCogs = 0;
+        let orderUnits = 0;
+
+        st.skus.filter(s => s.active).forEach(s => {
+          const buy = Math.max(0, Number(s.purchase) || 0);
+          const mk = Math.max(0, Number(s.markup) || 0);
+          const qty = Math.max(0, Number(s.qty) || 0);
+          const price = buy * (1 + mk / 100);
+          orderRevenue += price * qty;
+          orderCogs += buy * qty;
+          orderUnits += qty;
+        });
+
+        const orderGrossProfit = orderRevenue - orderCogs;
+        const weightedMarkupPct = orderCogs > 0 ? (orderGrossProfit / orderCogs) * 100 : 0;
+        const grossMarginPct = orderRevenue > 0 ? (orderGrossProfit / orderRevenue) * 100 : 0;
+
+        const tripCost = Math.max(0, Number(st.params.tripCost) || 0);
+        const ordersPerTrip = Math.max(0.1, Number(st.params.ordersPerTrip) || 1);
+        const monthlyOrders = Math.max(0, Number(st.params.monthlyOrders) || 0);
+        const returnsPct = Math.max(0, Number(st.params.returnsPct) || 0);
+        const taxMode = st.params.taxMode || 'none';
+        const taxRate = taxMode === 'none' ? 0 : Math.max(0, Number(st.params.taxRate) || 0);
+
+        const deliveryPerOrder = tripCost / ordersPerTrip;
+        const deliveryPctRev = orderRevenue > 0 ? (deliveryPerOrder / orderRevenue) * 100 : 0;
+        const returnsPerOrder = orderRevenue * (returnsPct / 100);
+
+        const fixedExpensesTotal = st.expenses
+          .filter(e => e.active)
+          .reduce((acc, e) => acc + Math.max(0, Number(e.amount) || 0), 0);
+
+        let fixedBonusesTotal = 0;
+        let varBonusPctSum = 0;
+        let varBonusFlatPerOrder = 0;
+
+        st.bonuses.filter(b => b.active).forEach(b => {
+          const val = Math.max(0, Number(b.value) || 0);
+          if (b.type === 'fixed') fixedBonusesTotal += val;
+          else if (b.type === 'pct_revenue') varBonusPctSum += val;
+          else if (b.type === 'per_order') varBonusFlatPerOrder += val;
+        });
+
+        const totalFixed = fixedExpensesTotal + fixedBonusesTotal;
+        const varBonusPerOrder = orderRevenue * (varBonusPctSum / 100) + varBonusFlatPerOrder;
+
+        const revTaxPerOrder = taxMode === 'usn_rev' ? orderRevenue * (taxRate / 100) : 0;
+        const orderContribution = orderGrossProfit - deliveryPerOrder - returnsPerOrder - varBonusPerOrder - revTaxPerOrder;
+
+        const effectiveMarginRatio = orderRevenue > 0
+          ? (orderGrossProfit - returnsPerOrder - orderRevenue * (varBonusPctSum / 100) - revTaxPerOrder) / orderRevenue
+          : 0;
+        const fixedVarPerOrder = deliveryPerOrder + varBonusFlatPerOrder;
+        const minOrderRevenue = effectiveMarginRatio > 0 ? fixedVarPerOrder / effectiveMarginRatio : null;
+
+        const isProfitablePerOrder = orderContribution > 0;
+        const beOrdersExact = isProfitablePerOrder ? totalFixed / orderContribution : null;
+        const beOrdersCeil = beOrdersExact !== null ? Math.ceil(beOrdersExact) : null;
+        const beRevenueCeil = beOrdersCeil !== null ? beOrdersCeil * orderRevenue : null;
+
+        const monthlyRevenue = orderRevenue * monthlyOrders;
+        const monthlyCogs = orderCogs * monthlyOrders;
+        const monthlyDelivery = deliveryPerOrder * monthlyOrders;
+        const monthlyReturns = returnsPerOrder * monthlyOrders;
+        const monthlyVarBonuses = varBonusPerOrder * monthlyOrders;
+        const monthlyTotalBonuses = fixedBonusesTotal + monthlyVarBonuses;
+
+        const profitBeforeTax = monthlyRevenue - monthlyCogs - monthlyDelivery - monthlyReturns - monthlyVarBonuses - totalFixed;
+        let monthlyTax = 0;
+        if (taxMode === 'usn_rev') {
+          monthlyTax = monthlyRevenue * (taxRate / 100);
+        } else if (taxMode === 'usn_profit') {
+          monthlyTax = Math.max(0, profitBeforeTax * (taxRate / 100));
+        }
+
+        const monthlyNetProfit = profitBeforeTax - monthlyTax;
+        const netMarginPct = monthlyRevenue > 0 ? (monthlyNetProfit / monthlyRevenue) * 100 : 0;
+        const safetyMarginPct = (beOrdersExact !== null && monthlyOrders > 0)
+          ? ((monthlyOrders - beOrdersExact) / monthlyOrders) * 100
+          : null;
+
+        return {
+          tripCost,
+          ordersPerTrip,
+          returnsPct,
+          taxMode,
+          taxRate,
+          orderUnits,
+          orderRevenue,
+          orderCogs,
+          orderGrossProfit,
+          weightedMarkupPct,
+          grossMarginPct,
+          deliveryPerOrder,
+          deliveryPctRev,
+          returnsPerOrder,
+          varBonusPerOrder,
+          fixedVarPerOrder,
+          effectiveMarginRatio,
+          revTaxPerOrder,
+          orderContribution,
+          minOrderRevenue,
+          fixedExpensesTotal,
+          fixedBonusesTotal,
+          totalFixed,
+          isProfitablePerOrder,
+          beOrdersExact,
+          beOrdersCeil,
+          beRevenueCeil,
+          monthlyOrders,
+          monthlyRevenue,
+          monthlyCogs,
+          monthlyDelivery,
+          monthlyReturns,
+          monthlyVarBonuses,
+          monthlyTotalBonuses,
+          monthlyTax,
+          monthlyNetProfit,
+          netMarginPct,
+          safetyMarginPct
+        };
+      };
+
+      // ==================== СИСТЕМА ЖИВЫХ ПОДСКАЗОК И СПРАВОЧНИКА ====================
+
+      const buildHintBlock = (what, formula, liveCalc, tip) => `
+        <div class="space-y-3">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Что это значит простыми словами</div>
+            <p>${what}</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Формула расчёта</div>
+            <div class="font-mono text-xs sm:text-sm text-slate-900 dark:text-blue-300 font-semibold">${formula}</div>
+          </div>
+          ${liveCalc ? `
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/70">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">Расчёт прямо сейчас по вашим цифрам</div>
+            <div class="text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">${liveCalc}</div>
+          </div>` : ''}
+          ${tip ? `
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/70 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+            <strong>Практический совет:</strong> ${tip}
+          </div>` : ''}
+        </div>
+      `;
+
+      const getHintData = (key) => {
+        const m = calculateFinance(state);
+        const firstTeam = state.teams[0];
+        const firstKpi = state.kpis.find(k => k.plan > 0) || { metric: 'Сборка', plan: 843, fact: 837 };
+
+        const hints = {
+          order_rev: {
+            title: 'Средний чек, наценка и валовая маржа заказа',
+            html: buildHintBlock(
+              '<strong>Средний чек</strong> — сумма, на которую клиент в среднем покупает за одну накладную. <strong>Валовая маржа</strong> — грязная прибыль с товара (разница между ценой продажи и ценой закупки), из которой потом нужно оплатить доставку, склад, зарплаты и налоги.',
+              'Валовая прибыль = Выручка заказа − Закупка товара<br/>Валовая маржа (%) = (Валовая прибыль ÷ Выручка) × 100%',
+              `Выручка заказа: <b>${fmtRub(m.orderRevenue)}</b> − Закупка: <b>${fmtRub(m.orderCogs)}</b> = <b>${fmtRub(m.orderGrossProfit)}</b> валовой прибыли.<br/>Средняя наценка к закупке: <b>${fmtPct(m.weightedMarkupPct)}</b>, а валовая маржа от выручки: <b>${fmtPct(m.grossMarginPct)}</b>.`,
+              'Не путайте <b>наценку</b> и <b>маржу</b>! Например, купили за 400 ₽, продали за 500 ₽: наценка = 100 ÷ 400 = <b>25%</b>, а маржа от выручки = 100 ÷ 500 = <b>20%</b>. Скидка 20% от цены продажи при такой наценке полностью съест всю прибыль!'
+            )
+          },
+          contribution: {
+            title: 'Чистый вклад 1 накладной (маржинальная прибыль)',
+            html: buildHintBlock(
+              'Это реальные деньги, которые остаются у бизнеса с <b>одного доставленного заказа</b> после оплаты закупки товара, самой доставки, переменных премий (за накладную / % от выручки), возвратов и налога с оборота. Именно эти деньги идут на оплату аренды и окладов.',
+              'Чистый вклад = Валовая прибыль − Доставка − Перем. премии − Возвраты − Налог с выручки',
+              `${fmtRub(m.orderGrossProfit)} − ${fmtRub(m.deliveryPerOrder)} (доставка) − ${fmtRub(m.varBonusPerOrder)} (перем. премии) − ${fmtRub(m.returnsPerOrder + m.revTaxPerOrder)} (возвраты/налог) = <b>${fmtRub(m.orderContribution)}</b> с 1 заказа.`,
+              'Если чистый вклад отрицательный или равен нулю — продавать больше бессмысленно: чем больше заказов вы отвезёте, тем больше будет убыток.'
+            )
+          },
+          min_order: {
+            title: 'Минимальный чек на окупаемость доставки',
+            html: buildHintBlock(
+              'Минимальная сумма заказа, при которой прибыль от товара хотя бы <b>перекрывает стоимость заезда машины</b> в эту торговую точку (и фикс. доплату водителю за точку). Всё, что ниже этой суммы — машина везёт себе в минус.',
+              'Мин. чек = (Стоимость 1 доставки + Доплата за точку) ÷ Эффективная маржа в долях',
+              m.minOrderRevenue !== null
+                ? `Доставка + фикс. доплата за точку: <b>${fmtRub(m.fixedVarPerOrder)}</b> ÷ эффективная маржа <b>${fmtPct(m.effectiveMarginRatio * 100)}</b> = <b>${fmtRub(m.minOrderRevenue)}</b>.<br/>Сейчас ваш средний чек <b>${fmtRub(m.orderRevenue)}</b>, а доставка занимает <b>${fmtPct(m.deliveryPctRev)}</b> от чека.`
+                : 'Сейчас переменные отчисления превышают маржу товара — доставка не окупается ни при какой сумме чека.',
+              'На практике минимальный заказ для клиентов обычно ставят в 1,5–2 раза выше этого порога (например, 5 000 ₽ при пороге окупаемости 2 500 ₽), чтобы заказ не просто окупал бензин, но и оплачивал склад с офисом.'
+            )
+          },
+          breakeven: {
+            title: 'Точка безубыточности — что это и как считать',
+            html: buildHintBlock(
+              '<strong>Точка безубыточности</strong> — это точное количество накладных (или сумма выручки в месяц), при котором бизнес выходит ровно в <b>0 ₽</b>: все расходы полностью оплачены, убытка уже нет, но чистой прибыли ещё нет. Каждая накладная <b>выше</b> этой точки начинает приносить чистую прибыль.',
+              'Точка безубыточности (накл.) = Постоянные расходы в месяц ÷ Чистый вклад с 1 накладной<br/>Точка безубыточности (₽) = Безубыточные накладные × Средний чек',
+              m.beOrdersCeil !== null
+                ? `Постоянные расходы + фикс. премии: <b>${fmtRub(m.totalFixed)}</b> ÷ вклад с 1 заказа <b>${fmtRub(m.orderContribution)}</b> = <b>${fmtNum(m.beOrdersExact, 1)}</b> → округляем вверх до <b>${m.beOrdersCeil} накладных</b>.<br/>В деньгах: ${m.beOrdersCeil} × ${fmtRub(m.orderRevenue)} = <b>${fmtRub(m.beRevenueCeil)}</b> в месяц.`
+                : 'Точка безубыточности сейчас <b>недостижима</b>, потому что чистый вклад с одной накладной ≤ 0 ₽.',
+              'Если хотите быстрее выходить в плюс: либо снижайте постоянные расходы (аренду/оклады), либо увеличивайте чистый вклад (поднимайте наценку, средний чек или уплотняйте число точек в рейсе).'
+            )
+          },
+          fixed_total: {
+            title: 'Постоянные расходы, фиксированные премии и налог',
+            html: buildHintBlock(
+              '<strong>Постоянные расходы</strong> — это счета, которые вы обязаны оплатить в конце месяца, даже если не продали ни одной коробки (аренда склада, базовые оклады, 1С, связь, охрана). К ним прибавляются фиксированные ежемесячные премии.',
+              'Итого постоянных = Сумма активных прочих расходов + Фикс. премии в месяц',
+              `Прочие постоянные: <b>${fmtRub(m.fixedExpensesTotal)}</b> + Фикс. премии: <b>${fmtRub(m.fixedBonusesTotal)}</b> = <b>${fmtRub(m.totalFixed)}</b>.<br/>Отдельно расчётный налог за месяц при текущем объёме: <b>${fmtRub(m.monthlyTax)}</b>.`,
+              'На старте нового бизнеса старайтесь переводить часть постоянных затрат в переменные (например, меньше оклад + выше процент с продаж), чтобы не завышать точку безубыточности.'
+            )
+          },
+          net_profit: {
+            title: 'Чистая прибыль, рентабельность и запас прочности',
+            html: buildHintBlock(
+              '<strong>Чистая прибыль</strong> — деньги, которые реально остаются владельцу после оплаты абсолютно всего (товар, доставка, возвраты, склад, зарплаты, премии, налоги).<br/><strong>Рентабельность (%)</strong> — сколько копеек чистой прибыли остаётся с каждого рубля выручки.<br/><strong>Запас прочности (%)</strong> — на сколько процентов могут упасть продажи, прежде чем бизнес уйдёт в минус.',
+              'Чистая прибыль = Выручка − Все затраты − Налог<br/>Рентабельность = (Чистая прибыль ÷ Выручка) × 100%<br/>Запас прочности = ((План накл. − Безуб. накл.) ÷ План накл.) × 100%',
+              `Выручка: <b>${fmtRub(m.monthlyRevenue)}</b> → Чистая прибыль: <b>${m.monthlyNetProfit >= 0 ? '+' : ''}${fmtRub(m.monthlyNetProfit)}</b>.<br/>Рентабельность: <b>${fmtPct(m.netMarginPct)}</b>.${m.safetyMarginPct !== null ? `<br/>Запас прочности: <b>${fmtPct(m.safetyMarginPct)}</b> (план ${m.monthlyOrders} накл. против безуб. ${m.beOrdersCeil} накл.).` : ''}`,
+              'Безопасным для опта и дистрибуции считается запас прочности от <b>20–30%</b>: тогда сезонный спад продаж не уведёт компанию в кассовый разрыв.'
+            )
+          },
+          skus: {
+            title: 'Корзина ассортимента и средневзвешенная наценка',
+            html: buildHintBlock(
+              'В реальной торговле клиент редко берёт один и тот же товар. Эта таблица моделирует <b>среднюю корзину одного заказа</b>: вы задаёте несколько позиций, их закупку, наценку и сколько штук в среднем попадает в накладную.',
+              'Цена продажи = Закупка × (1 + Наценка% ÷ 100)<br/>Средняя наценка корзины = (Общая валовая прибыль ÷ Общая закупка) × 100%',
+              `Сейчас активно <b>${state.skus.filter(s => s.active).length}</b> поз. (${fmtNum(m.orderUnits, 1)} шт. в заказе) на сумму <b>${fmtRub(m.orderRevenue)}</b> со средневзвешенной наценкой <b>${fmtPct(m.weightedMarkupPct)}</b>.`,
+              'Используйте галочки слева, чтобы быстро проверять сценарии: например, как вырастет прибыль, если менеджеры будут допродавать в каждый заказ 2–3 высокомаржинальные позиции.'
+            )
+          },
+          logistics_tax: {
+            title: 'Логистика, возвраты и налоговые режимы',
+            html: buildHintBlock(
+              '• <b>Доставка 1 накладной</b> = Стоимость рейса ÷ Количество точек в рейсе.<br/>• <b>Возвраты / бой (%)</b> — скрытая потеря маржи: брак упаковки, просрочка, отказы на точке.<br/>• <b>УСН «Доходы» (6%)</b> — налог берётся со всей выручки, даже если вы работаете в ноль или минус. Он напрямую поднимает точку безубыточности!<br/>• <b>УСН «Доходы − Расходы» (15%)</b> — налог платится только с разницы между доходами и расходами (прибыли).',
+              'Доставка 1 накл. = Рейс ÷ Точек в рейсе<br/>УСН Доходы = Выручка × Ставка%<br/>УСН Дох−Расх = Прибыль до налога × Ставка%',
+              `Доставка: ${fmtRub(m.tripCost)} ÷ ${fmtNum(m.ordersPerTrip, 1)} т. = <b>${fmtRub(m.deliveryPerOrder)}</b> за точку.<br/>Возвраты: <b>${fmtRub(m.monthlyReturns)}</b>/мес (${fmtPct(m.returnsPct)}).<br/>Текущий налог: <b>${fmtRub(m.monthlyTax)}</b>/мес.`,
+              'В дистрибуции и опте с невысокой наценкой (15–25%) <b>УСН «Доходы − Расходы»</b> обычно гораздо выгоднее, чем <b>УСН 6% с оборота</b> — проверьте это прямо сейчас, переключив режим налога!'
+            )
+          },
+          expenses: {
+            title: 'Постоянные и прочие расходы',
+            html: buildHintBlock(
+              'Сюда заносятся все регулярные ежемесячные платежи компании, не привязанные напрямую к количеству рейсов: аренда склада и офиса, оклады бухгалтера/кладовщика/руководителя, оплата 1С, связи, охраны, коммуналки, обслуживания погрузчика.',
+              'Общие постоянные = Сумма всех отмеченных галочкой статей',
+              `Сейчас включено статей: <b>${state.expenses.filter(e => e.active).length}</b> на общую сумму <b>${fmtRub(m.fixedExpensesTotal)}</b> в месяц.`,
+              'Галочки позволяют «примерять» новые расходы до того, как вы их реально понесёте (например, добавить аренду нового склада или найм кладовщика и сразу увидеть новую точку безубыточности).'
+            )
+          },
+          bonuses: {
+            title: '3 вида премий сотрудникам и их влияние на экономику',
+            html: buildHintBlock(
+              '1. <b>Фикс (₽ / мес)</b> — например, премия кладовщику 20 000 ₽ за отсутствие ошибок. Увеличивает постоянные расходы.<br/>2. <b>% от выручки</b> — например, 1,5% торговым представителям. Растёт вместе с продажами и уменьшает чистый вклад с каждого заказа.<br/>3. <b>₽ за накладную</b> — например, +50 ₽ водителю за каждую точку. Удорожает каждую доставку.',
+              'Итого премии/мес = Фикс. премии + (Выручка × % премии) + (Накладных × ₽/накл.)',
+              `Фикс. премии: <b>${fmtRub(m.fixedBonusesTotal)}</b> + Переменные премии: <b>${fmtRub(m.monthlyVarBonuses)}</b> = <b>${fmtRub(m.monthlyTotalBonuses)}</b> в месяц.`,
+              'Не назначайте большой % от выручки без контроля маржи — менеджеры могут начать давать скидки и продавать в убыток ради своего оборота.'
+            )
+          },
+          chart_be: {
+            title: 'Как читать график точки безубыточности',
+            html: buildHintBlock(
+              'На графике две линии:<br/>• <span class="text-emerald-600 font-semibold">Зелёная линия (Выручка)</span> начинается с 0 ₽ и растёт с каждым новым заказом.<br/>• <span class="text-rose-600 font-semibold">Красная линия (Полные затраты)</span> начинается не с нуля, а с суммы постоянных расходов (аренда + оклады).<br/>Место, где зелёная линия <b>пересекает красную снизу вверх</b> — и есть ваша <b>точка безубыточности</b>.',
+              'Слева от пересечения → зона убытка (красная выше зелёной)<br/>Справа от пересечения → зона чистой прибыли (зелёная выше красной)',
+              m.beOrdersCeil !== null
+                ? `Синяя пунктирная линия показывает пересечение на уровне <b>${m.beOrdersCeil} накладных</b> (${fmtRub(m.beRevenueCeil)}). Серая пунктирная — ваш текущий план (<b>${m.monthlyOrders} накл.</b>).`
+                : 'Зелёная линия сейчас идёт ниже или параллельно красной — пересечения нет, модель убыточна.',
+              'Чем круче вверх идёт зелёная линия относительно красной (выше наценка и ниже доставка), тем быстрее вы проходите точку безубыточности.'
+            )
+          },
+          chart_pnl: {
+            title: 'Что такое P&L (отчёт о прибылях и убытках)',
+            html: buildHintBlock(
+              '<strong>P&amp;L (Profit and Loss)</strong> — главный финансовый отчёт бизнеса. Он наглядно показывает, как ваша месячная выручка «разбирается на части»: сколько ушло поставщикам за товар, сколько съела логистика, сколько получили сотрудники премиями, сколько забрали постоянные расходы и налоги, и что осталось в конце в виде чистой прибыли.',
+              'Выручка = Закупка + Доставка + Возвраты + Премии + Постоянные + Налог + Чистая прибыль',
+              `Из выручки <b>${fmtRub(m.monthlyRevenue)}</b>: закупка <b>${fmtRub(m.monthlyCogs)}</b>, доставка <b>${fmtRub(m.monthlyDelivery)}</b>, постоянные <b>${fmtRub(m.fixedExpensesTotal)}</b>, премии <b>${fmtRub(m.monthlyTotalBonuses)}</b>, налог <b>${fmtRub(m.monthlyTax)}</b> → остаток <b>${fmtRub(m.monthlyNetProfit)}</b>.`,
+              'Если столбик «Доставка» или «Постоянные» слишком большой по сравнению с «Прибылью», сразу видно, какую статью нужно оптимизировать в первую очередь.'
+            )
+          },
+          scenarios: {
+            title: 'Зачем нужно сравнение сценариев',
+            html: buildHintBlock(
+              'В бизнесе редко бывает одно решение. С помощью снимков сценариев вы можете зафиксировать текущие расчёты как «Базовый план», затем на вкладке 1 изменить наценку, добавить премии или включить УСН 6% и сохранить второй вариант — чтобы сравнить их в одной таблице.',
+              'Кнопка «Открыть» в любой строке вернёт все настройки того сценария обратно в калькулятор.',
+              `Сейчас сохранено сценариев: <b>${state.scenarios.length}</b>.`,
+              'Перед открытием компании полезно сохранить 3 сценария: <b>Пессимистичный</b> (мало заказов, выше расходы), <b>Реалистичный</b> и <b>Оптимистичный</b>.'
+            )
+          },
+          plan_fact: {
+            title: 'Как считать процент выполнения План / Факт',
+            html: buildHintBlock(
+              'Показывает, на сколько процентов выполнена поставленная задача (сборка по ТСД без ошибок, доставка без расхождений, инвентаризации).',
+              'Процент выполнения = (Факт ÷ План) × 100%<br/>Отклонение = Факт − План',
+              `Пример из вашей таблицы («${escapeHtml(firstKpi.metric)}»): Факт <b>${firstKpi.fact}</b> ÷ План <b>${firstKpi.plan}</b> × 100 = <b>${firstKpi.plan > 0 ? fmtPct((firstKpi.fact / firstKpi.plan) * 100) : '—'}</b>.`,
+              'Частая ошибка — разделить План на Факт: тогда вместо 99,3% (837 ÷ 843) получится 100,7%. Всегда делите <b>то, что сделали (Факт)</b>, на <b>то, что требовалось (План)</b>!'
+            )
+          },
+          small_invoices: {
+            title: 'Доля мелких накладных и что означает «пунктир нормы»',
+            html: buildHintBlock(
+              'Мелкие накладные (например, меньше 5 000 ₽) стоят в доставке столько же, сколько крупные, но почти не приносят прибыли. Чтобы логистика не работала в минус, вводят <b>норму (пунктирную линию)</b> — максимально допустимый процент мелких заказов (обычно 5–10%).',
+              'Доля мелких (%) = Мелкие ÷ (Мелкие + Крупные) × 100%',
+              firstTeam
+                ? `Пример по команде «${escapeHtml(firstTeam.team)}»: Мелких <b>${firstTeam.small}</b>, Крупных <b>${firstTeam.large}</b> → всего <b>${firstTeam.small + firstTeam.large}</b> накл.<br/>Доля = ${firstTeam.small} ÷ ${firstTeam.small + firstTeam.large} × 100 = <b>${firstTeam.small + firstTeam.large > 0 ? fmtPct((firstTeam.small / (firstTeam.small + firstTeam.large)) * 100) : '0%'}</b> (при пунктире нормы ≤ <b>${state.normPct}%</b>).`
+                : `Текущий пунктир нормы установлен на уровне ≤ <b>${state.normPct}%</b>.`,
+              'Полоски <b>зелёного цвета</b> не доходят до синего пунктира — команда в норме. <b>Красные полоски</b> перешли за пунктир — у команды слишком много мелких доставок, нужно разбираться с супервайзером.'
+            )
+          }
+        };
+
+        return hints[key] || { title: 'Подсказка', html: '<p>Описание для этого элемента не найдено.</p>' };
+      };
+
+      const openHintModal = (title, htmlContent) => {
+        document.getElementById('hint-modal-title').textContent = title;
+        document.getElementById('hint-modal-body').innerHTML = htmlContent;
+        document.getElementById('hint-modal').classList.remove('hidden');
+      };
+
+      const closeHintModal = () => {
+        document.getElementById('hint-modal').classList.add('hidden');
+      };
+
+      const openFullGlossary = () => {
+        const order = [
+          'breakeven', 'order_rev', 'contribution', 'min_order',
+          'net_profit', 'logistics_tax', 'bonuses', 'plan_fact', 'small_invoices'
+        ];
+        const blocks = order.map((k, idx) => {
+          const item = getHintData(k);
+          return `
+            <div class="pb-4 ${idx < order.length - 1 ? 'border-b border-slate-200 dark:border-slate-800' : ''}">
+              <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-2">${idx + 1}. ${escapeHtml(item.title)}</h4>
+              ${item.html}
+            </div>
+          `;
+        }).join('');
+        openHintModal('Справочник формул (с вашими текущими цифрами)', blocks);
+      };
+
+      // ==================== ПЛАГИН ВЕРТИКАЛЬНЫХ ЛИНИЙ ====================
+
+      const verticalLinesPlugin = {
+        id: 'verticalLinesPlugin',
+        afterDatasetsDraw(chart, _args, pluginOptions) {
+          const lines = pluginOptions && pluginOptions.lines;
+          if (!Array.isArray(lines) || lines.length === 0) return;
+          const { ctx, chartArea: { top, bottom, left, right }, scales: { x } } = chart;
+          if (!x) return;
+
+          ctx.save();
+          lines.forEach(line => {
+            if (line.value === null || line.value === undefined || Number.isNaN(line.value)) return;
+            const xPos = x.getPixelForValue(line.value);
+            if (xPos < left || xPos > right) return;
+
+            ctx.beginPath();
+            ctx.setLineDash(line.dash || [5, 5]);
+            ctx.strokeStyle = line.color || '#64748b';
+            ctx.lineWidth = line.width || 2;
+            ctx.moveTo(xPos, top);
+            ctx.lineTo(xPos, bottom);
+            ctx.stroke();
+
+            if (line.label) {
+              ctx.setLineDash([]);
+              ctx.fillStyle = line.color || '#64748b';
+              ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+              const alignRight = xPos > right - 100;
+              ctx.textAlign = alignRight ? 'right' : 'left';
+              ctx.fillText(line.label, xPos + (alignRight ? -6 : 6), top + (line.labelOffsetY || 14));
+            }
+          });
+          ctx.restore();
+        }
+      };
+
+      Chart.register(verticalLinesPlugin);
+
+      // ==================== ТЕМА И НАВИГАЦИЯ ====================
+
+      const applyTheme = () => {
+        const isDark = state.theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.getElementById('btn-theme').textContent = isDark ? 'Светлая тема' : 'Тёмная тема';
+      };
+
+      const switchTab = (tabName) => {
+        state.activeTab = tabName;
+        ['finance', 'scenarios', 'kpi'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'tab-btn px-4 py-2 text-sm font-medium rounded-lg border border-slate-900 dark:border-blue-500 bg-slate-900 dark:bg-blue-600 text-white transition'
+            : 'tab-btn px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        });
+
+        setTimeout(() => {
+          if (tabName === 'finance') {
+            if (breakevenChart) breakevenChart.resize();
+            if (pnlChart) pnlChart.resize();
+          } else if (tabName === 'kpi') {
+            if (teamsChart) teamsChart.resize();
+          }
+        }, 15);
+        saveState(state);
+      };
+
+      // ==================== ОТРИСОВКА ВКЛАДКИ 1 ====================
+
+      const syncParamInputs = () => {
+        const pairs = [
+          ['trip-cost', state.params.tripCost],
+          ['orders-trip', state.params.ordersPerTrip],
+          ['monthly-orders', state.params.monthlyOrders],
+          ['returns-pct', state.params.returnsPct]
+        ];
+        pairs.forEach(([k, v]) => {
+          const inp = document.getElementById(`in-${k}`);
+          const sl = document.getElementById(`sl-${k}`);
+          if (inp && document.activeElement !== inp) inp.value = v;
+          if (sl) sl.value = v;
+        });
+
+        document.getElementById('in-tax-mode').value = state.params.taxMode;
+        const rateEl = document.getElementById('in-tax-rate');
+        if (document.activeElement !== rateEl) rateEl.value = state.params.taxRate;
+        rateEl.disabled = state.params.taxMode === 'none';
+        rateEl.classList.toggle('opacity-50', state.params.taxMode === 'none');
+      };
+
+      const renderSkuTable = () => {
+        const tbody = document.getElementById('sku-table-body');
+        if (state.skus.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-xs text-slate-400">Добавьте хотя бы один товар ниже</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = state.skus.map(s => {
+          const price = s.purchase * (1 + s.markup / 100);
+          const marginOrder = (price - s.purchase) * s.qty;
+          return `
+            <tr class="${s.active ? '' : 'opacity-50'}">
+              <td class="py-2 pr-2">
+                <input type="checkbox" data-sku-toggle="${s.id}" ${s.active ? 'checked' : ''} class="w-4 h-4 accent-blue-600 cursor-pointer" />
+              </td>
+              <td class="py-2 pr-3 font-medium text-slate-900 dark:text-slate-100">${escapeHtml(s.name)}</td>
+              <td class="py-2 pr-3">
+                <input type="number" min="0" step="10" data-sku-buy="${s.id}" value="${s.purchase}" class="w-24 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" />
+              </td>
+              <td class="py-2 pr-3">
+                <input type="number" min="0" step="0.5" data-sku-markup="${s.id}" value="${s.markup}" class="w-20 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" />
+              </td>
+              <td class="py-2 pr-3">
+                <input type="number" min="0" step="0.5" data-sku-qty="${s.id}" value="${s.qty}" class="w-20 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" />
+              </td>
+              <td data-sku-price="${s.id}" class="py-2 pr-3 text-right font-mono text-xs text-slate-600 dark:text-slate-300">${fmtRub(price)}</td>
+              <td data-sku-margin="${s.id}" class="py-2 pr-3 text-right font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">+${fmtRub(marginOrder)}</td>
+              <td class="py-2 text-right">
+                <button data-sku-del="${s.id}" class="text-slate-400 hover:text-rose-500">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      const updateSkuDerivedCells = () => {
+        state.skus.forEach(s => {
+          const price = (Number(s.purchase) || 0) * (1 + (Number(s.markup) || 0) / 100);
+          const marginOrder = (price - (Number(s.purchase) || 0)) * (Number(s.qty) || 0);
+          const pEl = document.querySelector(`[data-sku-price="${s.id}"]`);
+          const mEl = document.querySelector(`[data-sku-margin="${s.id}"]`);
+          if (pEl) pEl.textContent = fmtRub(price);
+          if (mEl) mEl.textContent = `+${fmtRub(marginOrder)}`;
+        });
+      };
+
+      const renderExpensesList = () => {
+        const container = document.getElementById('expenses-list');
+        if (state.expenses.length === 0) {
+          container.innerHTML = '<div class="text-xs text-slate-400 py-3 text-center">Список пуст — добавьте расход ниже</div>';
+          return;
+        }
+        container.innerHTML = state.expenses.map(e => `
+          <div class="flex items-center gap-2 p-2 rounded-lg border ${e.active ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40' : 'border-slate-100 dark:border-slate-800 opacity-55'}">
+            <input type="checkbox" data-exp-toggle="${e.id}" ${e.active ? 'checked' : ''} class="w-4 h-4 accent-blue-600 cursor-pointer" />
+            <span class="flex-1 text-sm font-medium truncate" title="${escapeHtml(e.name)}">${escapeHtml(e.name)}</span>
+            <input type="number" min="0" step="1000" data-exp-amount="${e.id}" value="${e.amount}" class="w-28 px-2 py-1 text-sm text-right border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" />
+            <span class="text-xs text-slate-500">₽</span>
+            <button data-exp-del="${e.id}" class="p-1 text-slate-400 hover:text-rose-500">✕</button>
+          </div>
+        `).join('');
+      };
+
+      const bonusTypeLabel = (t) => t === 'fixed' ? '₽/мес' : t === 'pct_revenue' ? '% выр.' : '₽/накл.';
+      const bonusMonthlyCost = (b, m) => {
+        const v = Math.max(0, Number(b.value) || 0);
+        if (b.type === 'fixed') return v;
+        if (b.type === 'pct_revenue') return m.monthlyRevenue * (v / 100);
+        return v * m.monthlyOrders;
+      };
+
+      const renderBonusesList = (m) => {
+        const container = document.getElementById('bonuses-list');
+        if (state.bonuses.length === 0) {
+          container.innerHTML = '<div class="text-xs text-slate-400 py-3 text-center">Премий нет — добавьте мотивацию ниже</div>';
+          return;
+        }
+        container.innerHTML = state.bonuses.map(b => `
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-lg border ${b.active ? 'border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/30' : 'border-slate-100 dark:border-slate-800 opacity-55'}">
+            <input type="checkbox" data-bon-toggle="${b.id}" ${b.active ? 'checked' : ''} class="w-4 h-4 accent-blue-600 cursor-pointer" />
+            <div class="flex-1 min-w-[140px]">
+              <div class="text-sm font-medium truncate" title="${escapeHtml(b.name)}">${escapeHtml(b.name)}</div>
+              <div data-bon-impact="${b.id}" class="text-[11px] text-slate-500 dark:text-slate-400">≈ ${fmtRub(bonusMonthlyCost(b, m))} / мес</div>
+            </div>
+            <input type="number" min="0" step="${b.type === 'pct_revenue' ? '0.1' : '50'}" data-bon-val="${b.id}" value="${b.value}" class="w-24 px-2 py-1 text-sm text-right border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" />
+            <span class="text-xs text-slate-500 w-12">${bonusTypeLabel(b.type)}</span>
+            <button data-bon-del="${b.id}" class="p-1 text-slate-400 hover:text-rose-500">✕</button>
+          </div>
+        `).join('');
+      };
+
+      const updateFinanceUI = () => {
+        const m = calculateFinance(state);
+        updateSkuDerivedCells();
+
+        document.getElementById('unprofitable-alert').classList.toggle('hidden', m.isProfitablePerOrder);
+
+        document.getElementById('sku-summary-badge').textContent =
+          `Активно: ${fmtNum(m.orderUnits, 1)} шт. · Ср. наценка ${fmtPct(m.weightedMarkupPct)}`;
+
+        document.getElementById('kpi-order-rev').textContent = `${fmtRub(m.orderRevenue)} (+${fmtRub(m.orderGrossProfit)})`;
+        document.getElementById('kpi-order-margin').textContent = `Валовая маржа: ${fmtPct(m.grossMarginPct)} · Себестоимость: ${fmtRub(m.orderCogs)}`;
+
+        const contribEl = document.getElementById('kpi-contribution');
+        contribEl.textContent = fmtRub(m.orderContribution);
+        contribEl.className = `text-2xl font-bold mt-1 ${m.orderContribution > 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`;
+        document.getElementById('kpi-var-details').textContent =
+          `Доставка ${fmtRub(m.deliveryPerOrder)} · Премии ${fmtRub(m.varBonusPerOrder)} · Возвраты/налог ${fmtRub(m.returnsPerOrder + m.revTaxPerOrder)}`;
+
+        document.getElementById('kpi-min-order').textContent = m.minOrderRevenue !== null ? fmtRub(m.minOrderRevenue) : 'Не окупается';
+        document.getElementById('kpi-delivery-share').textContent = `Доставка = ${fmtPct(m.deliveryPctRev)} от текущего чека`;
+
+        if (m.beOrdersCeil !== null) {
+          document.getElementById('kpi-breakeven').textContent = `${fmtNum(m.beOrdersCeil, 0)} накл.`;
+          document.getElementById('kpi-breakeven-sub').textContent = `Выручка безуб.: ${fmtRub(m.beRevenueCeil)}`;
+        } else {
+          document.getElementById('kpi-breakeven').textContent = 'Недостижима';
+          document.getElementById('kpi-breakeven-sub').textContent = 'Вклад заказа ≤ 0 ₽';
+        }
+
+        document.getElementById('kpi-fixed-total').textContent = fmtRub(m.totalFixed + m.monthlyTax);
+        document.getElementById('kpi-fixed-sub').textContent =
+          `Расходы ${fmtRub(m.fixedExpensesTotal)} + фикс. премии ${fmtRub(m.fixedBonusesTotal)} + налог ${fmtRub(m.monthlyTax)}`;
+
+        const profEl = document.getElementById('kpi-net-profit');
+        profEl.textContent = (m.monthlyNetProfit >= 0 ? '+' : '') + fmtRub(m.monthlyNetProfit);
+        profEl.className = `text-2xl font-bold mt-1 ${m.monthlyNetProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        const safetyStr = m.safetyMarginPct !== null ? ` · Запас: ${fmtPct(m.safetyMarginPct)}` : '';
+        document.getElementById('kpi-net-margin').textContent = `Рентабельность: ${fmtPct(m.netMarginPct)}${safetyStr}`;
+
+        document.getElementById('sum-expenses-badge').textContent = fmtRub(m.fixedExpensesTotal);
+        document.getElementById('sum-bonuses-badge').textContent = fmtRub(m.monthlyTotalBonuses);
+
+        state.bonuses.forEach(b => {
+          const el = document.querySelector(`[data-bon-impact="${b.id}"]`);
+          if (el) el.textContent = `≈ ${fmtRub(bonusMonthlyCost(b, m))} / мес`;
+        });
+
+        renderBreakEvenChart(m);
+        renderPnlChart(m);
+      };
+
+      const renderBreakEvenChart = (m) => {
+        const maxX = Math.max(
+          500,
+          Math.ceil((m.monthlyOrders * 1.4) / 50) * 50,
+          m.beOrdersCeil ? Math.ceil((m.beOrdersCeil * 1.35) / 50) * 50 : 500
+        );
+        const steps = 10;
+        const stepSize = maxX / steps;
+        const revPts = [];
+        const costPts = [];
+        const varCostPerOrder = m.orderCogs + m.deliveryPerOrder + m.returnsPerOrder + m.varBonusPerOrder + m.revTaxPerOrder;
+
+        for (let i = 0; i <= steps; i++) {
+          const vol = Math.round(i * stepSize);
+          revPts.push({ x: vol, y: vol * m.orderRevenue });
+          costPts.push({ x: vol, y: m.totalFixed + vol * varCostPerOrder });
+        }
+
+        const refLines = [
+          { value: m.monthlyOrders, color: '#94a3b8', dash: [4, 4], label: `План: ${m.monthlyOrders}`, labelOffsetY: 14 }
+        ];
+        if (m.beOrdersExact !== null && m.beOrdersExact <= maxX) {
+          refLines.push({ value: m.beOrdersExact, color: '#3b82f6', dash: [6, 4], label: `Безуб.: ${m.beOrdersCeil}`, labelOffsetY: 30 });
+        }
+
+        const ctx = document.getElementById('chart-breakeven').getContext('2d');
+        if (breakevenChart) {
+          breakevenChart.data.datasets[0].data = revPts;
+          breakevenChart.data.datasets[1].data = costPts;
+          breakevenChart.options.scales.x.max = maxX;
+          breakevenChart.options.plugins.verticalLinesPlugin.lines = refLines;
+          breakevenChart.update('none');
+          return;
+        }
+
+        breakevenChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'Выручка', data: revPts, borderColor: '#10b981', borderWidth: 2.5, fill: false, tension: 0, pointRadius: 2.5 },
+              { label: 'Полные затраты', data: costPts, borderColor: '#f43f5e', borderWidth: 2.5, fill: false, tension: 0, pointRadius: 2.5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: 'nearest', axis: 'x', intersect: false },
+            scales: {
+              x: {
+                type: 'linear', min: 0, max: maxX,
+                ticks: { color: '#94a3b8' },
+                grid: { color: 'rgba(148,163,184,0.16)' },
+                title: { display: true, text: 'Накладных в месяц', color: '#94a3b8', font: { size: 11 } }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  color: '#94a3b8',
+                  callback: (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + ' млн' : (v / 1e3).toFixed(0) + ' тыс.'
+                },
+                grid: { color: 'rgba(148,163,184,0.16)' }
+              }
+            },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#94a3b8' } },
+              verticalLinesPlugin: { lines: refLines },
+              tooltip: {
+                callbacks: {
+                  title: (items) => `Объём: ${items[0].parsed.x} накл.`,
+                  label: (item) => `${item.dataset.label}: ${fmtRub(item.parsed.y)}`
+                }
+              }
+            }
+          }
+        });
+      };
+
+      const renderPnlChart = (m) => {
+        const labels = ['Выручка', 'Закупка', 'Доставка', 'Возвраты', 'Премии', 'Постоянные', 'Налог', 'Прибыль'];
+        const values = [
+          m.monthlyRevenue,
+          m.monthlyCogs,
+          m.monthlyDelivery,
+          m.monthlyReturns,
+          m.monthlyTotalBonuses,
+          m.fixedExpensesTotal,
+          m.monthlyTax,
+          m.monthlyNetProfit
+        ];
+        const colors = [
+          '#3b82f6', '#64748b', '#f59e0b', '#fb7185', '#8b5cf6', '#475569', '#0ea5e9',
+          m.monthlyNetProfit >= 0 ? '#10b981' : '#e11d48'
+        ];
+
+        const ctx = document.getElementById('chart-pnl').getContext('2d');
+        if (pnlChart) {
+          pnlChart.data.datasets[0].data = values;
+          pnlChart.data.datasets[0].backgroundColor = colors;
+          pnlChart.update('none');
+          return;
+        }
+
+        pnlChart = new Chart(ctx, {
+          type: 'bar',
+          data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 5 }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (it) => fmtRub(it.parsed.y) } }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } },
+              y: {
+                ticks: {
+                  color: '#94a3b8',
+                  callback: (v) => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + ' млн' : (v / 1e3).toFixed(0) + ' тыс.'
+                },
+                grid: { color: 'rgba(148,163,184,0.16)' }
+              }
+            }
+          }
+        });
+      };
+
+      // ==================== ВКЛАДКА 2: СЦЕНАРИИ ====================
+
+      const saveCurrentScenario = (title) => {
+        const m = calculateFinance(state);
+        const snapshot = {
+          id: uid('sc'),
+          name: title || `Сценарий ${state.scenarios.length + 1}`,
+          createdAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+          payload: JSON.parse(JSON.stringify({
+            skus: state.skus,
+            params: state.params,
+            expenses: state.expenses,
+            bonuses: state.bonuses
+          })),
+          summary: {
+            orderRevenue: m.orderRevenue,
+            monthlyOrders: m.monthlyOrders,
+            monthlyRevenue: m.monthlyRevenue,
+            fixedExpensesTotal: m.fixedExpensesTotal,
+            monthlyTotalBonuses: m.monthlyTotalBonuses,
+            monthlyTax: m.monthlyTax,
+            beOrdersCeil: m.beOrdersCeil,
+            monthlyNetProfit: m.monthlyNetProfit,
+            netMarginPct: m.netMarginPct
+          }
+        };
+        state.scenarios.unshift(snapshot);
+        renderScenariosTable();
+        saveState(state);
+      };
+
+      const renderScenariosTable = () => {
+        document.getElementById('scenarios-count-badge').textContent = state.scenarios.length;
+        const tbody = document.getElementById('scenarios-table-body');
+        if (state.scenarios.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Пока нет сохранённых сценариев. Настройте цифры на вкладке 1 и нажмите «+ В сценарии» или «Сохранить текущий».</td></tr>';
+          return;
+        }
+        tbody.innerHTML = state.scenarios.map(sc => {
+          const s = sc.summary;
+          const isPos = s.monthlyNetProfit >= 0;
+          return `
+            <tr>
+              <td class="py-3 pr-3">
+                <div class="font-semibold text-slate-900 dark:text-white">${escapeHtml(sc.name)}</div>
+                <div class="text-[11px] text-slate-400">сохранено в ${escapeHtml(sc.createdAt)}</div>
+              </td>
+              <td class="py-3 pr-3 text-right font-mono text-xs">${fmtRub(s.orderRevenue)}</td>
+              <td class="py-3 pr-3 text-right font-mono text-xs">${fmtNum(s.monthlyOrders, 0)}</td>
+              <td class="py-3 pr-3 text-right font-mono text-xs">${fmtRub(s.monthlyRevenue)}</td>
+              <td class="py-3 pr-3 text-right font-mono text-xs">${fmtRub(s.fixedExpensesTotal)}</td>
+              <td class="py-3 pr-3 text-right font-mono text-xs">${fmtRub(s.monthlyTotalBonuses)}</td>
+              <td class="py-3 pr-3 text-right font-mono text-xs">${fmtRub(s.monthlyTax)}</td>
+              <td class="py-3 pr-3 text-right font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+                ${s.beOrdersCeil !== null ? s.beOrdersCeil : '—'}
+              </td>
+              <td class="py-3 pr-3 text-right font-mono text-xs font-bold ${isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                ${isPos ? '+' : ''}${fmtRub(s.monthlyNetProfit)} (${fmtPct(s.netMarginPct)})
+              </td>
+              <td class="py-3 text-right space-x-1 whitespace-nowrap">
+                <button data-sc-load="${sc.id}" class="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white transition">Открыть</button>
+                <button data-sc-del="${sc.id}" class="px-1.5 py-1 text-xs text-slate-400 hover:text-rose-500">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      // ==================== ВКЛАДКА 3: KPI И МЕЛКИЕ НАКЛАДНЫЕ ====================
+
+      const renderKpiTable = () => {
+        const tbody = document.getElementById('kpi-table-body');
+        tbody.innerHTML = state.kpis.map(row => {
+          const gap = row.fact - row.plan;
+          const pct = row.plan > 0 ? (row.fact / row.plan) * 100 : null;
+          const cls = pct === null ? 'bg-slate-100 text-slate-500' : pct >= 97 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : pct >= 90 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400';
+          return `
+            <tr>
+              <td class="py-2 pr-3 font-mono text-xs text-slate-500">${escapeHtml(row.code)}</td>
+              <td class="py-2 pr-3 font-medium">${escapeHtml(row.metric)}</td>
+              <td class="py-2 pr-3"><input type="number" min="0" data-kpi-plan="${row.id}" value="${row.plan}" class="w-24 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" /></td>
+              <td class="py-2 pr-3"><input type="number" min="0" data-kpi-fact="${row.id}" value="${row.fact}" class="w-24 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" /></td>
+              <td data-kpi-gap="${row.id}" class="py-2 pr-3 text-right font-mono text-xs ${gap < 0 ? 'text-rose-500' : 'text-emerald-500'}">${gap > 0 ? '+' : ''}${gap}</td>
+              <td class="py-2 pr-3 text-right"><span data-kpi-pct="${row.id}" class="inline-block px-2 py-0.5 rounded text-xs font-bold ${cls}">${pct !== null ? fmtPct(pct) : '—'}</span></td>
+              <td class="py-2 text-right"><button data-kpi-del="${row.id}" class="text-slate-400 hover:text-rose-500">✕</button></td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      const renderTeamsTable = () => {
+        document.getElementById('in-norm-pct').value = state.normPct;
+        const tbody = document.getElementById('teams-table-body');
+        tbody.innerHTML = state.teams.map(t => {
+          const total = t.small + t.large;
+          const pct = total > 0 ? (t.small / total) * 100 : 0;
+          const over = pct > state.normPct;
+          return `
+            <tr>
+              <td class="py-2 pr-3 font-medium">${escapeHtml(t.team)}</td>
+              <td class="py-2 pr-3 text-slate-500 dark:text-slate-400">${escapeHtml(t.supervisor)}</td>
+              <td class="py-2 pr-3"><input type="number" min="0" data-team-small="${t.id}" value="${t.small}" class="w-24 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" /></td>
+              <td class="py-2 pr-3"><input type="number" min="0" data-team-large="${t.id}" value="${t.large}" class="w-24 px-2 py-1 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded" /></td>
+              <td data-team-total="${t.id}" class="py-2 pr-3 text-right font-mono text-xs">${total}</td>
+              <td class="py-2 pr-3 text-right"><span data-team-pct="${t.id}" class="inline-block px-2 py-0.5 rounded text-xs font-bold ${over ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'}">${fmtPct(pct)}</span></td>
+              <td class="py-2 text-right"><button data-team-del="${t.id}" class="text-slate-400 hover:text-rose-500">✕</button></td>
+            </tr>
+          `;
+        }).join('');
+        updateTeamsChart();
+      };
+
+      const updateTeamsChart = () => {
+        let sumSmall = 0;
+        let sumAll = 0;
+        const labels = [];
+        const dataPct = [];
+        const colors = [];
+
+        state.teams.forEach(t => {
+          const small = Math.max(0, Number(t.small) || 0);
+          const large = Math.max(0, Number(t.large) || 0);
+          const total = small + large;
+          const pct = total > 0 ? (small / total) * 100 : 0;
+          const over = pct > state.normPct;
+          sumSmall += small;
+          sumAll += total;
+
+          const totEl = document.querySelector(`[data-team-total="${t.id}"]`);
+          const pctEl = document.querySelector(`[data-team-pct="${t.id}"]`);
+          if (totEl) totEl.textContent = total;
+          if (pctEl) {
+            pctEl.textContent = fmtPct(pct);
+            pctEl.className = `inline-block px-2 py-0.5 rounded text-xs font-bold ${over ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'}`;
+          }
+
+          labels.push(`${t.team} (${small}/${total})`);
+          dataPct.push(Number(pct.toFixed(2)));
+          colors.push(over ? '#f43f5e' : '#10b981');
+        });
+
+        const overallPct = sumAll > 0 ? (sumSmall / sumAll) * 100 : 0;
+        const badge = document.getElementById('teams-total-badge');
+        badge.textContent = `${sumSmall}/${sumAll} (${fmtPct(overallPct)})`;
+        badge.className = `text-xs font-semibold px-2 py-0.5 rounded ${overallPct > state.normPct ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300'}`;
+
+        const maxVal = Math.max(25, state.normPct + 5, ...dataPct) + 3;
+        const normLines = [{ value: state.normPct, color: '#3b82f6', dash: [5, 4], label: `Норма ≤ ${state.normPct}%`, labelOffsetY: 14 }];
+
+        const ctx = document.getElementById('chart-teams').getContext('2d');
+        if (teamsChart) {
+          teamsChart.data.labels = labels;
+          teamsChart.data.datasets[0].data = dataPct;
+          teamsChart.data.datasets[0].backgroundColor = colors;
+          teamsChart.options.scales.x.max = Math.ceil(maxVal);
+          teamsChart.options.plugins.verticalLinesPlugin.lines = normLines;
+          teamsChart.update('none');
+          return;
+        }
+
+        teamsChart = new Chart(ctx, {
+          type: 'bar',
+          data: { labels, datasets: [{ data: dataPct, backgroundColor: colors, borderRadius: 5 }] },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            scales: {
+              x: { beginAtZero: true, max: Math.ceil(maxVal), ticks: { color: '#94a3b8', callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.16)' } },
+              y: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+            },
+            plugins: {
+              legend: { display: false },
+              verticalLinesPlugin: { lines: normLines },
+              tooltip: { callbacks: { label: it => `Доля мелких: ${fmtPct(it.parsed.x)}` } }
+            }
+          }
+        });
+      };
+
+      // ==================== ОБРАБОТЧИКИ СОБЫТИЙ ====================
+
+      // Глобальный клик по кнопкам подсказок (?)
+      document.addEventListener('click', (e) => {
+        const hintBtn = e.target.closest('[data-hint]');
+        if (hintBtn) {
+          const data = getHintData(hintBtn.dataset.hint);
+          openHintModal(data.title, data.html);
+        }
+      });
+
+      document.getElementById('btn-glossary').addEventListener('click', openFullGlossary);
+      document.getElementById('hint-modal-close').addEventListener('click', closeHintModal);
+      document.getElementById('hint-modal-ok').addEventListener('click', closeHintModal);
+      document.getElementById('hint-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'hint-modal') closeHintModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeHintModal();
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+        saveState(state);
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      const bindPair = (domKey, stateKey) => {
+        const inp = document.getElementById(`in-${domKey}`);
+        const sl = document.getElementById(`sl-${domKey}`);
+        const onChange = (val) => {
+          state.params[stateKey] = Math.max(0, Number(val) || 0);
+          syncParamInputs();
+          updateFinanceUI();
+          saveState(state);
+        };
+        inp.addEventListener('input', e => onChange(e.target.value));
+        sl.addEventListener('input', e => onChange(e.target.value));
+      };
+      bindPair('trip-cost', 'tripCost');
+      bindPair('orders-trip', 'ordersPerTrip');
+      bindPair('monthly-orders', 'monthlyOrders');
+      bindPair('returns-pct', 'returnsPct');
+
+      document.getElementById('in-tax-mode').addEventListener('change', (e) => {
+        state.params.taxMode = e.target.value;
+        if (e.target.value === 'usn_rev' && state.params.taxRate === 15) state.params.taxRate = 6;
+        if (e.target.value === 'usn_profit' && state.params.taxRate === 6) state.params.taxRate = 15;
+        syncParamInputs();
+        updateFinanceUI();
+        saveState(state);
+      });
+
+      document.getElementById('in-tax-rate').addEventListener('input', (e) => {
+        state.params.taxRate = Math.max(0, Number(e.target.value) || 0);
+        updateFinanceUI();
+        saveState(state);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.preset === 'base') {
+            state.params.tripCost = 5000;
+            state.params.ordersPerTrip = 10;
+          } else if (btn.dataset.preset === 'dense_route') {
+            state.params.tripCost = 5242;
+            state.params.ordersPerTrip = 12.8;
+          }
+          syncParamInputs();
+          updateFinanceUI();
+          saveState(state);
+        });
+      });
+
+      // Ассортимент (SKU)
+      document.getElementById('sku-table-body').addEventListener('input', (e) => {
+        const { skuBuy, skuMarkup, skuQty } = e.target.dataset;
+        const id = skuBuy || skuMarkup || skuQty;
+        if (!id) return;
+        const item = state.skus.find(x => x.id === id);
+        if (!item) return;
+        const val = Math.max(0, Number(e.target.value) || 0);
+        if (skuBuy) item.purchase = val;
+        if (skuMarkup) item.markup = val;
+        if (skuQty) item.qty = val;
+        updateFinanceUI();
+        saveState(state);
+      });
+
+      document.getElementById('sku-table-body').addEventListener('click', (e) => {
+        const { skuToggle, skuDel } = e.target.dataset;
+        if (skuToggle) {
+          const item = state.skus.find(x => x.id === skuToggle);
+          if (item) item.active = e.target.checked;
+          renderSkuTable();
+          updateFinanceUI();
+          saveState(state);
+        } else if (skuDel) {
+          state.skus = state.skus.filter(x => x.id !== skuDel);
+          renderSkuTable();
+          updateFinanceUI();
+          saveState(state);
+        }
+      });
+
+      document.getElementById('form-add-sku').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.skus.push({
+          id: uid('sku'),
+          name: document.getElementById('new-sku-name').value.trim(),
+          purchase: Math.max(0, Number(document.getElementById('new-sku-buy').value) || 0),
+          markup: Math.max(0, Number(document.getElementById('new-sku-markup').value) || 0),
+          qty: Math.max(0, Number(document.getElementById('new-sku-qty').value) || 0),
+          active: true
+        });
+        e.target.reset();
+        renderSkuTable();
+        updateFinanceUI();
+        saveState(state);
+      });
+
+      // Расходы
+      document.getElementById('expenses-list').addEventListener('input', (e) => {
+        const id = e.target.dataset.expAmount;
+        if (!id) return;
+        const item = state.expenses.find(x => x.id === id);
+        if (item) {
+          item.amount = Math.max(0, Number(e.target.value) || 0);
+          updateFinanceUI();
+          saveState(state);
+        }
+      });
+
+      document.getElementById('expenses-list').addEventListener('click', (e) => {
+        const { expToggle, expDel } = e.target.dataset;
+        if (expToggle) {
+          const item = state.expenses.find(x => x.id === expToggle);
+          if (item) item.active = e.target.checked;
+          renderExpensesList();
+          updateFinanceUI();
+          saveState(state);
+        } else if (expDel) {
+          state.expenses = state.expenses.filter(x => x.id !== expDel);
+          renderExpensesList();
+          updateFinanceUI();
+          saveState(state);
+        }
+      });
+
+      document.getElementById('form-add-expense').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.expenses.push({
+          id: uid('exp'),
+          name: document.getElementById('new-exp-name').value.trim(),
+          amount: Math.max(0, Number(document.getElementById('new-exp-amount').value) || 0),
+          active: true
+        });
+        e.target.reset();
+        renderExpensesList();
+        updateFinanceUI();
+        saveState(state);
+      });
+
+      // Премии
+      document.getElementById('bonuses-list').addEventListener('input', (e) => {
+        const id = e.target.dataset.bonVal;
+        if (!id) return;
+        const item = state.bonuses.find(x => x.id === id);
+        if (item) {
+          item.value = Math.max(0, Number(e.target.value) || 0);
+          updateFinanceUI();
+          saveState(state);
+        }
+      });
+
+      document.getElementById('bonuses-list').addEventListener('click', (e) => {
+        const { bonToggle, bonDel } = e.target.dataset;
+        if (bonToggle) {
+          const item = state.bonuses.find(x => x.id === bonToggle);
+          if (item) item.active = e.target.checked;
+          renderBonusesList(calculateFinance(state));
+          updateFinanceUI();
+          saveState(state);
+        } else if (bonDel) {
+          state.bonuses = state.bonuses.filter(x => x.id !== bonDel);
+          renderBonusesList(calculateFinance(state));
+          updateFinanceUI();
+          saveState(state);
+        }
+      });
+
+      document.getElementById('form-add-bonus').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.bonuses.push({
+          id: uid('bon'),
+          name: document.getElementById('new-bonus-name').value.trim(),
+          type: document.getElementById('new-bonus-type').value,
+          value: Math.max(0, Number(document.getElementById('new-bonus-val').value) || 0),
+          active: true
+        });
+        e.target.reset();
+        renderBonusesList(calculateFinance(state));
+        updateFinanceUI();
+        saveState(state);
+      });
+
+      // Сценарии
+      document.getElementById('btn-quick-save-scenario').addEventListener('click', () => {
+        const name = prompt('Название сценария:', `Вариант ${state.scenarios.length + 1}`);
+        if (name && name.trim()) saveCurrentScenario(name.trim());
+      });
+
+      document.getElementById('form-save-scenario').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('new-scenario-name');
+        if (!inp.value.trim()) return;
+        saveCurrentScenario(inp.value.trim());
+        inp.value = '';
+      });
+
+      document.getElementById('scenarios-table-body').addEventListener('click', (e) => {
+        const { scLoad, scDel } = e.target.dataset;
+        if (scLoad) {
+          const sc = state.scenarios.find(x => x.id === scLoad);
+          if (!sc) return;
+          const copy = JSON.parse(JSON.stringify(sc.payload));
+          state.skus = copy.skus;
+          state.params = copy.params;
+          state.expenses = copy.expenses;
+          state.bonuses = copy.bonuses;
+          initFinanceTab();
+          switchTab('finance');
+        } else if (scDel) {
+          state.scenarios = state.scenarios.filter(x => x.id !== scDel);
+          renderScenariosTable();
+          saveState(state);
+        }
+      });
+
+      // KPI и команды
+      document.getElementById('kpi-table-body').addEventListener('input', (e) => {
+        const { kpiPlan, kpiFact } = e.target.dataset;
+        const id = kpiPlan || kpiFact;
+        if (!id) return;
+        const row = state.kpis.find(x => x.id === id);
+        if (!row) return;
+        if (kpiPlan) row.plan = Math.max(0, Number(e.target.value) || 0);
+        if (kpiFact) row.fact = Math.max(0, Number(e.target.value) || 0);
+        const gap = row.fact - row.plan;
+        const pct = row.plan > 0 ? (row.fact / row.plan) * 100 : null;
+        const gEl = document.querySelector(`[data-kpi-gap="${row.id}"]`);
+        const pEl = document.querySelector(`[data-kpi-pct="${row.id}"]`);
+        if (gEl) {
+          gEl.textContent = `${gap > 0 ? '+' : ''}${gap}`;
+          gEl.className = `py-2 pr-3 text-right font-mono text-xs ${gap < 0 ? 'text-rose-500' : 'text-emerald-500'}`;
+        }
+        if (pEl) pEl.textContent = pct !== null ? fmtPct(pct) : '—';
+        saveState(state);
+      });
+
+      document.getElementById('kpi-table-body').addEventListener('click', (e) => {
+        if (!e.target.dataset.kpiDel) return;
+        state.kpis = state.kpis.filter(x => x.id !== e.target.dataset.kpiDel);
+        renderKpiTable();
+        saveState(state);
+      });
+
+      document.getElementById('form-add-kpi').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.kpis.push({
+          id: uid('kpi'),
+          code: document.getElementById('new-kpi-code').value.trim() || '—',
+          metric: document.getElementById('new-kpi-name').value.trim(),
+          plan: Math.max(0, Number(document.getElementById('new-kpi-plan').value) || 0),
+          fact: Math.max(0, Number(document.getElementById('new-kpi-fact').value) || 0)
+        });
+        e.target.reset();
+        renderKpiTable();
+        saveState(state);
+      });
+
+      document.getElementById('in-norm-pct').addEventListener('input', (e) => {
+        state.normPct = Math.max(0.5, Number(e.target.value) || 10);
+        updateTeamsChart();
+        saveState(state);
+      });
+
+      document.getElementById('teams-table-body').addEventListener('input', (e) => {
+        const { teamSmall, teamLarge } = e.target.dataset;
+        const id = teamSmall || teamLarge;
+        if (!id) return;
+        const t = state.teams.find(x => x.id === id);
+        if (!t) return;
+        if (teamSmall) t.small = Math.max(0, Number(e.target.value) || 0);
+        if (teamLarge) t.large = Math.max(0, Number(e.target.value) || 0);
+        updateTeamsChart();
+        saveState(state);
+      });
+
+      document.getElementById('teams-table-body').addEventListener('click', (e) => {
+        if (!e.target.dataset.teamDel) return;
+        state.teams = state.teams.filter(x => x.id !== e.target.dataset.teamDel);
+        renderTeamsTable();
+        saveState(state);
+      });
+
+      document.getElementById('form-add-team').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.teams.push({
+          id: uid('tm'),
+          team: document.getElementById('new-team-name').value.trim(),
+          supervisor: document.getElementById('new-team-sup').value.trim() || '—',
+          small: Math.max(0, Number(document.getElementById('new-team-small').value) || 0),
+          large: Math.max(0, Number(document.getElementById('new-team-large').value) || 0)
+        });
+        e.target.reset();
+        renderTeamsTable();
+        saveState(state);
+      });
+
+      // Импорт и экспорт Excel / CSV через SheetJS
+      const showExcelMsg = (text, isErr = false) => {
+        const el = document.getElementById('excel-import-msg');
+        el.textContent = text;
+        el.className = `text-xs px-3 py-2 rounded-lg ${isErr ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}`;
+        el.classList.remove('hidden');
+      };
+
+      document.getElementById('btn-download-template').addEventListener('click', () => {
+        try {
+          const rows = state.teams.map(t => ({
+            'Команда': t.team,
+            'Супервайзер': t.supervisor,
+            'Мелкие': t.small,
+            'Крупные': t.large
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Команды');
+          XLSX.writeFile(wb, 'shablon-komandy-melkie.xlsx');
+        } catch (err) {
+          showExcelMsg('Ошибка создания шаблона Excel: ' + err.message, true);
+        }
+      });
+
+      document.getElementById('file-import-excel').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            if (!json.length) throw new Error('Файл пуст или не содержит строк.');
+
+            const pick = (row, keys) => {
+              const foundKey = Object.keys(row).find(k => keys.some(target => k.toLowerCase().includes(target)));
+              return foundKey !== undefined ? row[foundKey] : undefined;
+            };
+
+            const imported = json.map(row => {
+              const team = String(pick(row, ['команда', 'team', 'направлени']) ?? '').trim();
+              const supervisor = String(pick(row, ['супервайзер', 'supervisor', 'отв', 'менеджер']) ?? '—').trim();
+              const small = Math.max(0, Number(pick(row, ['мелк', '< 5', '<5', 'small'])) || 0);
+              const large = Math.max(0, Number(pick(row, ['крупн', '> 5', '>5', 'large'])) || 0);
+              return team ? { id: uid('tm'), team, supervisor, small, large } : null;
+            }).filter(Boolean);
+
+            if (!imported.length) {
+              throw new Error('Не найдены столбцы «Команда», «Мелкие» и «Крупные». Скачайте шаблон Excel для примера.');
+            }
+
+            state.teams = imported;
+            renderTeamsTable();
+            saveState(state);
+            showExcelMsg(`Успешно загружено команд: ${imported.length} из файла ${file.name}`);
+          } catch (err) {
+            showExcelMsg('Ошибка импорта Excel: ' + err.message, true);
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      // Экспорт / Импорт JSON и сброс
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `finance-dashboard-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('file-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.skus)) {
+              throw new Error('Неподходящий формат JSON-файла.');
+            }
+            const def = createDefaultState();
+            state = { ...def, ...parsed, params: { ...def.params, ...(parsed.params || {}) } };
+            saveState(state);
+            initAll();
+          } catch (err) {
+            alert('Не удалось загрузить JSON: ' + err.message);
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        if (!confirm('Сбросить все товары, расходы, премии, сценарии и KPI к исходным значениям?')) return;
+        state = createDefaultState();
+        saveState(state);
+        initAll();
+      });
+
+      // ==================== ЗАПУСК ====================
+
+      const initFinanceTab = () => {
+        syncParamInputs();
+        renderSkuTable();
+        renderExpensesList();
+        renderBonusesList(calculateFinance(state));
+        updateFinanceUI();
+      };
+
+      const initAll = () => {
+        applyTheme();
+        initFinanceTab();
+        renderScenariosTable();
+        renderKpiTable();
+        renderTeamsTable();
+        switchTab(state.activeTab || 'finance');
+      };
+
+      initAll();
+    })();
+  </script>
+</body>
+</html>
