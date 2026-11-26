@@ -327,6 +327,11 @@
             Автосохранение
           </span>
 
+          <button id="btn-toggle-advisor" type="button" title="Включить или выключить встроенного советника по прибыли и экономии" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 text-amber-100 rounded-full transition">
+            <span id="advisor-header-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="advisor-header-label">Советник: ВКЛ</span>
+          </button>
+
           <button id="btn-glossary" type="button" class="px-3 py-1.5 text-xs font-semibold bg-blue-500/25 hover:bg-blue-500/35 border border-blue-400/30 text-sky-100 rounded-full transition">
             ? Справочник формул
           </button>
@@ -514,6 +519,33 @@
                   </div>
                 </div>
               </div>
+            </div>
+
+            <!-- Встроенный Советник по прибыли и экономии (Финансы) -->
+            <div id="fin-advisor-card" class="v20-glass-card p-5 sm:p-6 border-l-4 border-l-blue-600">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-blue-600/25 shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <h2 class="text-base font-bold text-slate-900 dark:text-white">Советник по прибыли и экономии</h2>
+                      <span id="fin-advisor-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-600/15 text-blue-700 dark:text-sky-300">Анализ</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Автоматически находит, где утекают деньги и что изменить для роста чистой прибыли</p>
+                  </div>
+                </div>
+
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none px-3 py-1.5 rounded-full bg-white/75 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 self-start sm:self-auto">
+                  <input id="chk-advisor-finance" type="checkbox" checked class="w-4 h-4 accent-blue-600 cursor-pointer" />
+                  <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Показывать советы</span>
+                </label>
+              </div>
+
+              <div id="fin-advisor-list" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
 
             <!-- Блок 1: Ассортимент (мульти-товар) -->
@@ -883,6 +915,33 @@
 
               <!-- 10 KPI-карточек (2x5) со спарклайнами -->
               <div id="m-kpi-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
+
+              <!-- Встроенный Советник по логистике и складу (Собрание) -->
+              <div id="m-advisor-card" class="v20-glass-card p-5 sm:p-6 border-l-4 border-l-indigo-500">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-sky-500 text-white flex items-center justify-center shadow-md shadow-indigo-600/25 shrink-0">
+                      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Советник по экономии в логистике и на складе</h3>
+                        <span id="m-advisor-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-600/15 text-indigo-700 dark:text-sky-300">Неделя</span>
+                      </div>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Подсказывает узкие места недели: перерасход, недогруз машин, пустые палеты и мелкие накладные</p>
+                    </div>
+                  </div>
+
+                  <label class="inline-flex items-center gap-2.5 cursor-pointer select-none px-3 py-1.5 rounded-full bg-white/75 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 self-start sm:self-auto">
+                    <input id="chk-advisor-metrics" type="checkbox" checked class="w-4 h-4 accent-blue-600 cursor-pointer" />
+                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Показывать советы</span>
+                  </label>
+                </div>
+
+                <div id="m-advisor-list" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+              </div>
 
               <!-- Блок: Расходы на логистику -->
               <div class="v20-glass-card p-5 sm:p-6 space-y-5">
@@ -1671,6 +1730,7 @@
         metrics: createDefaultMetrics(),
         theme: 'light',
         activeTab: 'finance',
+        advisorEnabled: true,
         skus: [
           { id: 'sku_1', name: 'Гель для мытья посуды 5 л', purchase: 400, markup: 25, qty: 12, active: true },
           { id: 'sku_2', name: 'Средство для пола 5 л (шаблон)', purchase: 320, markup: 30, qty: 4, active: false },
@@ -1724,6 +1784,7 @@
             ...def,
             ...parsed,
             params: { ...def.params, ...(parsed.params || {}) },
+            advisorEnabled: typeof parsed.advisorEnabled === 'boolean' ? parsed.advisorEnabled : true,
             metrics: (parsed.metrics && Array.isArray(parsed.metrics.weeks) && parsed.metrics.weeks.length)
               ? { ...def.metrics, ...parsed.metrics }
               : def.metrics
@@ -2355,6 +2416,265 @@
         `).join('');
       };
 
+
+      // ==================== ВСТРОЕННЫЙ СОВЕТНИК ПО ПРИБЫЛИ И ЭКОНОМИИ ====================
+
+      const syncAdvisorToggleUI = () => {
+        const enabled = state.advisorEnabled !== false;
+        const headerBtn = document.getElementById('btn-toggle-advisor');
+        const headerDot = document.getElementById('advisor-header-dot');
+        const headerLbl = document.getElementById('advisor-header-label');
+        if (headerBtn && headerDot && headerLbl) {
+          headerLbl.textContent = enabled ? 'Советник: ВКЛ' : 'Советник: ВЫКЛ';
+          headerDot.className = enabled ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-slate-400';
+          headerBtn.className = enabled
+            ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 text-amber-100 rounded-full transition'
+            : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/15 text-slate-300 rounded-full transition';
+        }
+
+        const chkFin = document.getElementById('chk-advisor-finance');
+        const chkMet = document.getElementById('chk-advisor-metrics');
+        if (chkFin) chkFin.checked = enabled;
+        if (chkMet) chkMet.checked = enabled;
+
+        const finList = document.getElementById('fin-advisor-list');
+        const metList = document.getElementById('m-advisor-list');
+        if (finList) finList.classList.toggle('hidden', !enabled);
+        if (metList) metList.classList.toggle('hidden', !enabled);
+      };
+
+      const renderAdviceCards = (items) => {
+        const toneStyles = {
+          critical: {
+            wrap: 'bg-rose-500/10 dark:bg-rose-950/35 border-rose-300/80 dark:border-rose-800/80',
+            badge: 'bg-rose-500/20 text-rose-700 dark:text-rose-300',
+            label: 'Критично'
+          },
+          warn: {
+            wrap: 'bg-amber-500/10 dark:bg-amber-950/30 border-amber-300/80 dark:border-amber-800/70',
+            badge: 'bg-amber-500/20 text-amber-800 dark:text-amber-300',
+            label: 'Точка роста'
+          },
+          good: {
+            wrap: 'bg-emerald-500/10 dark:bg-emerald-950/30 border-emerald-300/80 dark:border-emerald-800/70',
+            badge: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
+            label: 'В норме'
+          }
+        };
+
+        return items.map(it => {
+          const st = toneStyles[it.tone] || toneStyles.warn;
+          const actionBtn = it.action
+            ? `<button type="button" data-advisor-action="${it.action}" data-advisor-val="${it.actionVal !== undefined ? it.actionVal : ''}" class="mt-2.5 inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">${escapeHtml(it.actionLabel || 'Применить')}</button>`
+            : '';
+          return `
+            <div class="p-4 rounded-2xl border ${st.wrap} flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(it.title)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${st.badge}">${st.label}</span>
+                </div>
+                <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${it.text}</p>
+              </div>
+              ${actionBtn ? `<div>${actionBtn}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      };
+
+      const renderFinanceAdvisor = (m) => {
+        syncAdvisorToggleUI();
+        const badgeEl = document.getElementById('fin-advisor-badge');
+        const listEl = document.getElementById('fin-advisor-list');
+        if (!listEl) return;
+
+        if (state.advisorEnabled === false) {
+          if (badgeEl) badgeEl.textContent = 'Отключён';
+          return;
+        }
+
+        const advice = [];
+
+        // 1. Проверка убыточности одной накладной
+        if (!m.isProfitablePerOrder) {
+          const deficit = Math.abs(m.orderContribution);
+          const neededPoints = m.orderGrossProfit > 0
+            ? Math.ceil(m.tripCost / Math.max(1, m.orderGrossProfit - m.returnsPerOrder - m.varBonusPerOrder - m.revTaxPerOrder))
+            : null;
+          advice.push({
+            tone: 'critical',
+            title: 'Каждая накладная уходит в минус',
+            text: `Переменные затраты перекрывают маржу на <b>${fmtRub(deficit)}</b> с каждого заказа. Чтобы выйти хотя бы в 0 ₽ по заказу, поднимите наценку на товары${neededPoints && neededPoints <= 35 ? ` или уплотните рейс до <b>${neededPoints} точек</b> (сейчас ${fmtNum(m.ordersPerTrip, 1)})` : ' или сократите стоимость рейса'}.`,
+            action: neededPoints && neededPoints <= 35 ? 'set_points' : null,
+            actionVal: neededPoints,
+            actionLabel: neededPoints ? `Поставить ${neededPoints} точек в рейсе` : ''
+          });
+        } else if (m.monthlyNetProfit < 0) {
+          // 2. Заказ прибыльный, но не хватает объёма или велики постоянные расходы
+          const missingOrders = m.beOrdersCeil !== null ? Math.max(0, m.beOrdersCeil - m.monthlyOrders) : 0;
+          const fixedCut = Math.abs(m.monthlyNetProfit);
+          advice.push({
+            tone: 'critical',
+            title: `Убыток за месяц: ${fmtRub(m.monthlyNetProfit)}`,
+            text: `Для выхода в 0 ₽ не хватает <b>${missingOrders} накладных/мес</b> (нужно ${m.beOrdersCeil} вместо ${m.monthlyOrders}) <b>ИЛИ</b> сокращения постоянных расходов/окладов на <b>${fmtRub(fixedCut)}/мес</b>.`,
+            action: m.beOrdersCeil ? 'set_be_orders' : null,
+            actionVal: m.beOrdersCeil,
+            actionLabel: m.beOrdersCeil ? `Поставить план ${m.beOrdersCeil} накл.` : ''
+          });
+        } else {
+          advice.push({
+            tone: 'good',
+            title: `Модель в плюсе: +${fmtRub(m.monthlyNetProfit)}/мес`,
+            text: `Рентабельность <b>${fmtPct(m.netMarginPct)}</b>${m.safetyMarginPct !== null ? `, запас прочности <b>${fmtPct(m.safetyMarginPct)}</b>` : ''}. Точка безубыточности проходится на <b>${m.beOrdersCeil} накладной</b>.`
+          });
+        }
+
+        // 3. Проверка доли доставки в среднем чеке
+        if (m.orderRevenue > 0 && m.deliveryPctRev > 8) {
+          const targetOrdersPerTrip = Math.min(30, +(m.ordersPerTrip + 2).toFixed(1));
+          const savedPerMonth = (m.deliveryPerOrder - m.tripCost / targetOrdersPerTrip) * m.monthlyOrders;
+          advice.push({
+            tone: 'warn',
+            title: `Высокая доля доставки: ${fmtPct(m.deliveryPctRev)} от чека`,
+            text: `Одна точка обходится в <b>${fmtRub(m.deliveryPerOrder)}</b>. Добавление всего <b>+2 точек в рейс</b> (до ${targetOrdersPerTrip} т.) сэкономит <b>${fmtRub(savedPerMonth)}/мес</b> чистой прибыли.`,
+            action: 'set_points',
+            actionVal: targetOrdersPerTrip,
+            actionLabel: `Уплотнить до ${targetOrdersPerTrip} точек`
+          });
+        }
+
+        // 4. Поиск самой крупной статьи постоянных расходов
+        const activeExps = state.expenses.filter(e => e.active && Number(e.amount) > 0);
+        if (activeExps.length > 0) {
+          const biggest = activeExps.slice().sort((a, b) => Number(b.amount) - Number(a.amount))[0];
+          const save10 = Math.round(Number(biggest.amount) * 0.1);
+          advice.push({
+            tone: 'warn',
+            title: `Крупнейший постоянный расход: «${biggest.name}»`,
+            text: `Эта статья забирает <b>${fmtRub(biggest.amount)}/мес</b> (${m.monthlyRevenue > 0 ? fmtPct((biggest.amount / m.monthlyRevenue) * 100) : '0%'} от выручки). Оптимизация этой статьи на 10% даст <b>+${fmtRub(save10)}/мес</b> к чистой прибыли.`
+          });
+        }
+
+        // 5. Сравнение налогового режима УСН 6% против УСН 15% (Дох - Расх)
+        if (m.taxMode === 'usn_rev' && m.monthlyRevenue > 0) {
+          const profitBeforeTax = m.monthlyNetProfit + m.monthlyTax;
+          const altTax15 = Math.max(0, profitBeforeTax * 0.15);
+          const diff = m.monthlyTax - altTax15;
+          if (diff > 5000) {
+            advice.push({
+              tone: 'warn',
+              title: 'Переплата по налогу УСН «Доходы»',
+              text: `Сейчас налог с выручки (${fmtPct(m.taxRate)}) забирает <b>${fmtRub(m.monthlyTax)}/мес</b>. На режиме <b>УСН «Доходы − Расходы» (15%)</b> налог составил бы <b>${fmtRub(altTax15)}</b> — экономия <b>${fmtRub(diff)}/мес</b>.`,
+              action: 'switch_usn15',
+              actionVal: '15',
+              actionLabel: 'Переключить на УСН 15%'
+            });
+          }
+        }
+
+        if (badgeEl) {
+          const hasCrit = advice.some(a => a.tone === 'critical');
+          badgeEl.textContent = hasCrit ? 'Нужна оптимизация' : `${advice.length} подсказки`;
+          badgeEl.className = hasCrit
+            ? 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300'
+            : 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-blue-600/15 text-blue-700 dark:text-sky-300';
+        }
+
+        listEl.innerHTML = renderAdviceCards(advice.slice(0, 4));
+      };
+
+      const renderMetricsAdvisor = () => {
+        syncAdvisorToggleUI();
+        const badgeEl = document.getElementById('m-advisor-badge');
+        const listEl = document.getElementById('m-advisor-list');
+        if (!listEl) return;
+
+        if (state.advisorEnabled === false) {
+          if (badgeEl) badgeEl.textContent = 'Отключён';
+          return;
+        }
+
+        const cur = getCurrentWeek();
+        const advice = [];
+
+        // 1. Загрузка транспорта
+        const tr = cur.transport;
+        const trPct = tr.weightCapacity > 0 ? (tr.weightFact / tr.weightCapacity) * 100 : 0;
+        const lowestDir = (tr.byDirection || [])
+          .filter(d => d.trips > 0 && d.loadPct > 0)
+          .sort((a, b) => a.loadPct - b.loadPct)[0];
+        if (trPct > 0 && trPct < 80) {
+          advice.push({
+            tone: trPct < 60 ? 'critical' : 'warn',
+            title: `Недогруз транспорта: ${Math.round(trPct)}% (цель ≥ 80%)`,
+            text: `За неделю выполнено <b>${tr.halfEmptyTrips} полупустых рейсов</b> (&lt;30%).${lowestDir ? ` Самая низкая загрузка в направлении <b>«${lowestDir.name}» (${Math.round(lowestDir.loadPct)}%)</b>.` : ''} Объединение маршрутов позволит сократить число рейсов и найм авто.`
+          });
+        }
+
+        // 2. Свободные палетоместа и переплата за пустую аренду
+        const activeWhs = cur.pallets.filter(w => !w.pending && w.total > 0);
+        const sumFreeRent = activeWhs.reduce((a, w) => a + (w.rent / w.total) * w.free, 0);
+        const sumFree = activeWhs.reduce((a, w) => a + w.free, 0);
+        const worstWh = activeWhs
+          .map(w => ({ ...w, freePct: (w.free / w.total) * 100, freeRub: (w.rent / w.total) * w.free }))
+          .sort((a, b) => b.freeRub - a.freeRub)[0];
+        if (sumFreeRent > 50000) {
+          advice.push({
+            tone: 'warn',
+            title: `Аренда пустых палетомест: ${fmtRub(sumFreeRent)}/мес`,
+            text: `Пустует <b>${fmtNum(sumFree, 0)} мест</b> по всем складам.${worstWh ? ` Больше всего потерь на складе <b>«${worstWh.name}»</b> — ${worstWh.free} пустых мест (${Math.round(worstWh.freePct)}%, <b>${fmtRub(worstWh.freeRub)}/мес</b>).` : ''}`
+          });
+        }
+
+        // 3. Мелкие накладные < 5 000 ₽
+        const overTeams = cur.smallInvoices.byTeam
+          .map(t => ({ ...t, tot: t.small + t.large, pct: (t.small + t.large) > 0 ? (t.small / (t.small + t.large)) * 100 : 0 }))
+          .filter(t => t.pct > 10)
+          .sort((a, b) => b.pct - a.pct);
+        if (overTeams.length > 0) {
+          const top2 = overTeams.slice(0, 2).map(t => `<b>${t.team}</b> (${fmtPct(t.pct)})`).join(', ');
+          advice.push({
+            tone: overTeams[0].pct > 18 ? 'critical' : 'warn',
+            title: `Превышение лимита мелких накладных у ${overTeams.length} команд`,
+            text: `Выше нормы ≤ 10% идут: ${top2}. Ввод минимального порога заказа от 5 000 ₽ для этих команд снизит холостой пробег доставки.`
+          });
+        }
+
+        // 4. Расходы на логистику > 3% от продаж
+        const logAll = calcLogisticsStats(cur.logistics.all);
+        if (logAll.pctSales !== null && logAll.pctSales > 3) {
+          const excess = logAll.totalNoRent - logAll.sales * 0.03;
+          advice.push({
+            tone: 'critical',
+            title: `Перерасход логистики: ${fmtPct(logAll.pctSales)} от продаж (норма ≤ 3%)`,
+            text: `Превышение нормы составляет <b>${fmtRub(excess)}</b> за неделю. Проверьте статьи ГСМ (${fmtRub(logAll.gsm)}) и найм авто (${fmtRub(logAll.hire)}).`
+          });
+        }
+
+        if (advice.length === 0) {
+          advice.push({
+            tone: 'good',
+            title: 'Ключевые метрики недели в пределах нормы',
+            text: `Загрузка транспорта, доля мелких накладных и расходы на логистику за <b>${cur.label}</b> не имеют критических отклонений.`
+          });
+        }
+
+        if (badgeEl) badgeEl.textContent = `${cur.num}-я неделя · ${advice.length} реком.`;
+        listEl.innerHTML = renderAdviceCards(advice.slice(0, 4));
+      };
+
+      const toggleAdvisorState = () => {
+        state.advisorEnabled = !(state.advisorEnabled !== false);
+        syncAdvisorToggleUI();
+        if (state.advisorEnabled) {
+          updateFinanceUI();
+          if (state.activeTab === 'metrics' && state.metrics.subTab === 'meeting') {
+            renderMetricsMeeting();
+          }
+        }
+        saveState(state);
+      };
+
       const updateFinanceUI = () => {
         const m = calculateFinance(state);
         updateSkuDerivedCells();
@@ -2426,6 +2746,7 @@
           netDonutLabel.textContent = `${Math.round(m.netMarginPct)}%`;
         }
 
+        renderFinanceAdvisor(m);
         renderBreakEvenChart(m);
         renderPnlChart(m);
       };
@@ -3192,58 +3513,7 @@
             };
             saveState(state);
       
-      // ==================== ADMIN DASHBOARD V20 SHELL CONTROLS ====================
-      const initV20Shell = () => {
-        const sidebar = document.getElementById('v20-sidebar');
-        const collapseBtn = document.getElementById('v20-sidebar-collapse');
-        const mobileBtn = document.getElementById('v20-mobile-menu-btn');
-        const backdrop = document.getElementById('v20-mobile-backdrop');
-        const sideThemeBtn = document.getElementById('v20-sidebar-theme-btn');
-
-        let collapsed = false;
-        if (collapseBtn && sidebar) {
-          collapseBtn.addEventListener('click', () => {
-            collapsed = !collapsed;
-            sidebar.classList.toggle('w-64', !collapsed);
-            sidebar.classList.toggle('w-20', collapsed);
-            document.querySelectorAll('.v20-hide-collapsed').forEach(el => {
-              el.classList.toggle('hidden', collapsed);
-            });
-            const icon = document.getElementById('v20-collapse-icon');
-            if (icon) icon.style.transform = collapsed ? 'rotate(180deg)' : 'rotate(0deg)';
-            setTimeout(() => {
-              if (breakevenChart) breakevenChart.resize();
-              if (pnlChart) pnlChart.resize();
-              if (teamsChart) teamsChart.resize();
-              if (mExpPctChart) mExpPctChart.resize();
-              if (mTransportChart) mTransportChart.resize();
-              if (mTsdChart) mTsdChart.resize();
-            }, 220);
-          });
-        }
-
-        if (mobileBtn && sidebar && backdrop) {
-          mobileBtn.addEventListener('click', () => {
-            sidebar.classList.remove('-translate-x-full');
-            backdrop.classList.remove('hidden');
-          });
-          backdrop.addEventListener('click', () => {
-            sidebar.classList.add('-translate-x-full');
-            backdrop.classList.add('hidden');
-          });
-        }
-
-        if (sideThemeBtn) {
-          sideThemeBtn.addEventListener('click', () => {
-            const mainThemeBtn = document.getElementById('btn-theme');
-            if (mainThemeBtn) mainThemeBtn.click();
-          });
-        }
-      };
-
-      initV20Shell();
-
-      initAll();
+            initAll();
           } catch (err) {
             alert('Не удалось загрузить JSON: ' + err.message);
           } finally {
@@ -3419,6 +3689,7 @@
 
       const renderMetricsMeeting = () => {
         renderMetricsHeader();
+        renderMetricsAdvisor();
         const cur = getCurrentWeek();
         const prev = getPrevWeek();
         const recent = getRecentWeeks(5);
@@ -3836,11 +4107,11 @@
         `;
 
         // 7. Палетоместа
-        const activeWhs = cur.pallets.filter(w => !w.pending && w.total > 0);
-        const sumRent = activeWhs.reduce((a, w) => a + w.rent, 0);
-        const sumPlaces = activeWhs.reduce((a, w) => a + w.total, 0);
-        const sumFree = activeWhs.reduce((a, w) => a + w.free, 0);
-        const sumFreeRent = activeWhs.reduce((a, w) => a + (w.total > 0 ? (w.rent / w.total) * w.free : 0), 0);
+        const activeWhs = Array.isArray(cur.pallets) ? cur.pallets.filter(w => !w.pending && w.total > 0) : [];
+        const sumRent = activeWhs.reduce((a, w) => a + (Number(w.rent) || 0), 0);
+        const sumPlaces = activeWhs.reduce((a, w) => a + (Number(w.total) || 0), 0);
+        const sumFree = activeWhs.reduce((a, w) => a + (Number(w.free) || 0), 0);
+        const sumFreeRent = activeWhs.reduce((a, w) => a + (w.total > 0 ? ((Number(w.rent) || 0) / Number(w.total)) * (Number(w.free) || 0) : 0), 0);
         const avgPrice = sumPlaces > 0 ? sumRent / sumPlaces : 0;
         const freeShareAll = sumPlaces > 0 ? (sumFree / sumPlaces) * 100 : 0;
 
@@ -4501,8 +4772,86 @@
         updateFinanceUI();
       };
 
+      // ==================== ИНИЦИАЛИЗАЦИЯ ОБОЛОЧКИ V20 И СОВЕТНИКА ====================
+
+      const initV20Shell = () => {
+        const sidebar = document.getElementById('v20-sidebar');
+        const collapseBtn = document.getElementById('v20-sidebar-collapse');
+        const mobileBtn = document.getElementById('v20-mobile-menu-btn');
+        const backdrop = document.getElementById('v20-mobile-backdrop');
+        const sideThemeBtn = document.getElementById('v20-sidebar-theme-btn');
+
+        let collapsed = false;
+        if (collapseBtn && sidebar) {
+          collapseBtn.addEventListener('click', () => {
+            collapsed = !collapsed;
+            sidebar.classList.toggle('w-64', !collapsed);
+            sidebar.classList.toggle('w-20', collapsed);
+            document.querySelectorAll('.v20-hide-collapsed').forEach(el => {
+              el.classList.toggle('hidden', collapsed);
+            });
+            const icon = document.getElementById('v20-collapse-icon');
+            if (icon) icon.style.transform = collapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+            setTimeout(() => {
+              if (breakevenChart) breakevenChart.resize();
+              if (pnlChart) pnlChart.resize();
+              if (teamsChart) teamsChart.resize();
+              if (mExpPctChart) mExpPctChart.resize();
+              if (mTransportChart) mTransportChart.resize();
+              if (mTsdChart) mTsdChart.resize();
+            }, 220);
+          });
+        }
+
+        if (mobileBtn && sidebar && backdrop) {
+          mobileBtn.addEventListener('click', () => {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+          });
+          backdrop.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+          });
+        }
+
+        if (sideThemeBtn) {
+          sideThemeBtn.addEventListener('click', () => {
+            const mainThemeBtn = document.getElementById('btn-theme');
+            if (mainThemeBtn) mainThemeBtn.click();
+          });
+        }
+      };
+
+      const bindAdvisorControls = () => {
+        const btnToggleAdv = document.getElementById('btn-toggle-advisor');
+        if (btnToggleAdv) btnToggleAdv.addEventListener('click', toggleAdvisorState);
+        const chkAdvFin = document.getElementById('chk-advisor-finance');
+        if (chkAdvFin) chkAdvFin.addEventListener('change', toggleAdvisorState);
+        const chkAdvMet = document.getElementById('chk-advisor-metrics');
+        if (chkAdvMet) chkAdvMet.addEventListener('change', toggleAdvisorState);
+
+        document.addEventListener('click', (e) => {
+          const actBtn = e.target.closest('[data-advisor-action]');
+          if (!actBtn) return;
+          const act = actBtn.dataset.advisorAction;
+          const val = Number(actBtn.dataset.advisorVal);
+          if (act === 'set_points' && val > 0) {
+            state.params.ordersPerTrip = val;
+          } else if (act === 'set_be_orders' && val > 0) {
+            state.params.monthlyOrders = val;
+          } else if (act === 'switch_usn15') {
+            state.params.taxMode = 'usn_profit';
+            state.params.taxRate = 15;
+          }
+          syncParamInputs();
+          updateFinanceUI();
+          saveState(state);
+        });
+      };
+
       const initAll = () => {
         applyTheme();
+        syncAdvisorToggleUI();
         initFinanceTab();
         renderScenariosTable();
         renderKpiTable();
@@ -4511,6 +4860,8 @@
         switchTab(state.activeTab || 'finance');
       };
 
+      initV20Shell();
+      bindAdvisorControls();
       initAll();
     })();
   </script>
