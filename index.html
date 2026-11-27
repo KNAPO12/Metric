@@ -548,6 +548,42 @@
               <div id="fin-advisor-list" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
 
+            <!-- Панель: Запас прочности и устойчивость к просадке продаж -->
+            <div class="v20-glass-card p-5 sm:p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 dark:text-white">Запас прочности и защита от кассового разрыва</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Показывает, сколько заказов остаётся до точки безубыточности и как бизнес переживёт спад спроса на 20%</p>
+                </div>
+                <span id="safety-status-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 self-start sm:self-auto">—</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="p-3.5 rounded-2xl bg-white/60 dark:bg-slate-900/45 border border-white/75 dark:border-slate-800">
+                  <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Запас накладных сверх нуля</div>
+                  <div id="sb-buffer-orders" class="text-xl font-extrabold text-slate-900 dark:text-white mt-1">—</div>
+                  <div id="sb-buffer-pct" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">—</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/60 dark:bg-slate-900/45 border border-white/75 dark:border-slate-800">
+                  <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Мин. выручка для закрытия аренды и ФОТ</div>
+                  <div id="sb-min-rev" class="text-xl font-extrabold text-blue-600 dark:text-sky-400 mt-1">—</div>
+                  <div id="sb-min-rev-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">—</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/60 dark:bg-slate-900/45 border border-white/75 dark:border-slate-800">
+                  <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Стресс-тест: спад заказов на −20%</div>
+                  <div id="sb-stress-profit" class="text-xl font-extrabold mt-1">—</div>
+                  <div id="sb-stress-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">—</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/60 dark:bg-slate-900/45 border border-white/75 dark:border-slate-800">
+                  <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Покрытие постоянных расходов</div>
+                  <div id="sb-coverage-ratio" class="text-xl font-extrabold text-slate-900 dark:text-white mt-1">—</div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-700 mt-2 overflow-hidden">
+                    <div id="sb-coverage-bar" style="width: 50%" class="h-full rounded-full bg-gradient-to-r from-blue-600 to-emerald-500 transition-all duration-300"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Блок 1: Ассортимент (мульти-товар) -->
             <div class="v20-glass-card p-5 sm:p-6">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -563,7 +599,7 @@
                 </span>
               </div>
 
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto rounded-xl">
                 <table class="w-full text-sm text-left border-collapse">
                   <thead>
                     <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -758,7 +794,7 @@
                 </form>
               </div>
 
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto rounded-xl">
                 <table class="w-full text-sm text-left border-collapse">
                   <thead>
                     <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -793,7 +829,7 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Формула: (Факт ÷ План) × 100%. Всегда делим Факт на План!</p>
               </div>
 
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto rounded-xl">
                 <table class="w-full text-sm text-left border-collapse">
                   <thead>
                     <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -852,7 +888,7 @@
                 <canvas id="chart-teams"></canvas>
               </div>
 
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto rounded-xl">
                 <table class="w-full text-sm text-left border-collapse">
                   <thead>
                     <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1007,7 +1043,7 @@
                   <h3 class="text-base font-bold text-slate-900 dark:text-white">Сравнение направлений</h3>
                   <span class="text-xs text-slate-500 dark:text-slate-400">выбранная неделя · аренда склада — недельная</span>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto rounded-xl">
                   <table class="w-full text-sm text-left border-collapse">
                     <thead>
                       <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1037,7 +1073,7 @@
 
                 <div>
                   <div class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-3">По командам</div>
-                  <div class="overflow-x-auto">
+                  <div class="overflow-x-auto rounded-xl">
                     <table class="w-full text-sm text-left border-collapse">
                       <thead>
                         <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1091,7 +1127,7 @@
                   </div>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto rounded-xl">
                   <table class="w-full text-sm text-left border-collapse">
                     <thead>
                       <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1139,7 +1175,7 @@
                     <h3 class="text-base font-bold text-slate-900 dark:text-white">Функции: план / факт</h3>
                     <span class="text-xs text-slate-500 dark:text-slate-400">коды 15.x · 16.x · 17.x</span>
                   </div>
-                  <div class="overflow-x-auto">
+                  <div class="overflow-x-auto rounded-xl">
                     <table class="w-full text-xs text-left border-collapse">
                       <thead>
                         <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1388,7 +1424,7 @@
                   <span class="text-xs text-slate-500 dark:text-slate-400">заполняет ответственный за функцию</span>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto rounded-xl">
                   <table class="w-full text-xs text-left border-collapse">
                     <thead>
                       <tr class="border-b border-slate-200/80 dark:border-slate-700/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -1434,6 +1470,31 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== КАСТОМНОЕ МОДАЛЬНОЕ ОКНО ВВОДА / ПОДТВЕРЖДЕНИЯ (V20) ==================== -->
+  <div id="v20-dialog-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div class="bg-white/95 dark:bg-[#131d3a]/95 backdrop-blur-xl border border-white/80 dark:border-slate-700/80 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+        <h3 id="v20-dialog-title" class="text-base font-bold text-slate-900 dark:text-white">Подтверждение</h3>
+        <button id="v20-dialog-close" type="button" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p id="v20-dialog-message" class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed"></p>
+        <input id="v20-dialog-input" type="text" class="hidden w-full px-3.5 py-2.5 text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-blue-500" />
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 flex justify-end gap-2">
+        <button id="v20-dialog-cancel" type="button" class="px-4 py-1.5 text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          Отмена
+        </button>
+        <button id="v20-dialog-confirm" type="button" class="px-4 py-1.5 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:opacity-95 transition">
+          Подтвердить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Контейнер всплывающих уведомлений (V20 Toast) -->
+  <div id="v20-toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
   <!-- ==================== МОДАЛЬНОЕ ОКНО ПОДСКАЗКИ / СПРАВОЧНИКА ==================== -->
   <div id="hint-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
@@ -1826,6 +1887,80 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+
+
+      // ==================== ВСПЛЫВАЮЩИЕ УВЕДОМЛЕНИЯ И КАСТОМНЫЕ МОДАЛКИ V20 ====================
+
+      const showV20Toast = (message, tone = 'info') => {
+        const container = document.getElementById('v20-toast-container');
+        if (!container) return;
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-400/40',
+          error: 'bg-rose-600 text-white border-rose-400/40',
+          info: 'bg-[#0d1538] text-white border-indigo-400/30'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-200 ${colors[tone] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2800);
+      };
+
+      const openV20Dialog = ({ title, message, showInput = false, defaultValue = '', placeholder = '', confirmText = 'Подтвердить', danger = false }) => {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('v20-dialog-modal');
+          const titleEl = document.getElementById('v20-dialog-title');
+          const msgEl = document.getElementById('v20-dialog-message');
+          const inpEl = document.getElementById('v20-dialog-input');
+          const okBtn = document.getElementById('v20-dialog-confirm');
+          const cancelBtn = document.getElementById('v20-dialog-cancel');
+          const closeBtn = document.getElementById('v20-dialog-close');
+
+          titleEl.textContent = title || 'Подтверждение';
+          msgEl.textContent = message || '';
+          okBtn.textContent = confirmText;
+          okBtn.className = danger
+            ? 'px-4 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition'
+            : 'px-4 py-1.5 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:opacity-95 transition';
+
+          if (showInput) {
+            inpEl.classList.remove('hidden');
+            inpEl.value = defaultValue;
+            inpEl.placeholder = placeholder;
+          } else {
+            inpEl.classList.add('hidden');
+            inpEl.value = '';
+          }
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            closeBtn.removeEventListener('click', onCancel);
+            inpEl.removeEventListener('keydown', onKey);
+            resolve(result);
+          };
+
+          const onOk = () => cleanup(showInput ? inpEl.value : true);
+          const onCancel = () => cleanup(showInput ? null : false);
+          const onKey = (ev) => {
+            if (ev.key === 'Enter') { ev.preventDefault(); onOk(); }
+            else if (ev.key === 'Escape') { ev.preventDefault(); onCancel(); }
+          };
+
+          okBtn.addEventListener('click', onOk);
+          cancelBtn.addEventListener('click', onCancel);
+          closeBtn.addEventListener('click', onCancel);
+          inpEl.addEventListener('keydown', onKey);
+
+          modal.classList.remove('hidden');
+          if (showInput) setTimeout(() => { inpEl.focus(); inpEl.select(); }, 20);
+        });
+      };
 
       // ==================== МАТЕМАТИЧЕСКОЕ ЯДРО ====================
 
@@ -2465,7 +2600,10 @@
         return items.map(it => {
           const st = toneStyles[it.tone] || toneStyles.warn;
           const actionBtn = it.action
-            ? `<button type="button" data-advisor-action="${it.action}" data-advisor-val="${it.actionVal !== undefined ? it.actionVal : ''}" class="mt-2.5 inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">${escapeHtml(it.actionLabel || 'Применить')}</button>`
+            ? `<div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <button type="button" data-advisor-action="${it.action}" data-advisor-val="${it.actionVal !== undefined ? it.actionVal : ''}" class="inline-flex items-center gap-1 px-3 py-1 text-[11px] font-semibold rounded-full bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">${escapeHtml(it.actionLabel || 'Применить')}</button>
+                <button type="button" data-advisor-action="${it.action}" data-advisor-val="${it.actionVal !== undefined ? it.actionVal : ''}" data-advisor-compare="1" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-white/80 dark:bg-slate-800 border border-slate-300/80 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition">Сравнить До / После</button>
+              </div>`
             : '';
           return `
             <div class="p-4 rounded-2xl border ${st.wrap} flex flex-col justify-between">
@@ -2744,6 +2882,66 @@
         }
         if (netDonutLabel) {
           netDonutLabel.textContent = `${Math.round(m.netMarginPct)}%`;
+        }
+
+        // Обновление блока «Запас прочности и защита от кассового разрыва»
+        const sbOrdersEl = document.getElementById('sb-buffer-orders');
+        const sbPctEl = document.getElementById('sb-buffer-pct');
+        const sbMinRevEl = document.getElementById('sb-min-rev');
+        const sbMinRevSubEl = document.getElementById('sb-min-rev-sub');
+        const sbStressEl = document.getElementById('sb-stress-profit');
+        const sbStressSubEl = document.getElementById('sb-stress-sub');
+        const sbCovEl = document.getElementById('sb-coverage-ratio');
+        const sbCovBar = document.getElementById('sb-coverage-bar');
+        const sbBadge = document.getElementById('safety-status-badge');
+
+        if (sbOrdersEl && sbPctEl && sbMinRevEl && sbStressEl && sbCovEl) {
+          if (m.beOrdersCeil !== null) {
+            const diffOrders = m.monthlyOrders - m.beOrdersCeil;
+            sbOrdersEl.textContent = `${diffOrders >= 0 ? '+' : ''}${fmtNum(diffOrders, 0)} накл.`;
+            sbOrdersEl.className = `text-xl font-extrabold mt-1 ${diffOrders >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+            sbPctEl.textContent = m.safetyMarginPct !== null
+              ? (m.safetyMarginPct >= 0 ? `Допустимый спад: ${fmtPct(m.safetyMarginPct)}` : `Дефицит до нуля: ${fmtPct(Math.abs(m.safetyMarginPct))}`)
+              : '—';
+            sbMinRevEl.textContent = fmtRub(m.beRevenueCeil);
+            sbMinRevSubEl.textContent = `При среднем чеке ${fmtRub(m.orderRevenue)}`;
+          } else {
+            sbOrdersEl.textContent = 'Недостижимо';
+            sbOrdersEl.className = 'text-xl font-extrabold mt-1 text-rose-600 dark:text-rose-400';
+            sbPctEl.textContent = 'Отрицательный вклад заказа';
+            sbMinRevEl.textContent = '—';
+            sbMinRevSubEl.textContent = 'Увеличьте маржу или точки в рейсе';
+          }
+
+          // Стресс-тест -20% заказов
+          const stressOrders = Math.round(m.monthlyOrders * 0.8);
+          const stressState = { ...state, params: { ...state.params, monthlyOrders: stressOrders } };
+          const stressM = calculateFinance(stressState);
+          sbStressEl.textContent = `${stressM.monthlyNetProfit >= 0 ? '+' : ''}${fmtRub(stressM.monthlyNetProfit)}`;
+          sbStressEl.className = `text-xl font-extrabold mt-1 ${stressM.monthlyNetProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+          sbStressSubEl.textContent = `При ${fmtNum(stressOrders, 0)} накл./мес (вместо ${fmtNum(m.monthlyOrders, 0)})`;
+
+          // Покрытие постоянных расходов общим вкладом
+          const totalContribution = m.orderContribution * m.monthlyOrders;
+          const covRatio = m.totalFixed > 0 ? (totalContribution / m.totalFixed) * 100 : (totalContribution > 0 ? 100 : 0);
+          sbCovEl.textContent = `${Math.round(covRatio)}%`;
+          if (sbCovBar) {
+            sbCovBar.style.width = `${Math.max(0, Math.min(100, covRatio))}%`;
+            sbCovBar.className = `h-full rounded-full transition-all duration-300 ${covRatio >= 125 ? 'bg-gradient-to-r from-blue-600 to-emerald-500' : covRatio >= 100 ? 'bg-amber-500' : 'bg-rose-500'}`;
+          }
+
+          if (sbBadge) {
+            if (covRatio >= 125 && stressM.monthlyNetProfit >= 0) {
+              sbBadge.textContent = 'Высокая устойчивость';
+              sbBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 self-start sm:self-auto';
+            } else if (covRatio >= 100) {
+              sbBadge.textContent = 'Умеренный запас (риск при спаде)';
+              sbBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 self-start sm:self-auto';
+            } else {
+              sbBadge.textContent = 'Зона убытка / кассового разрыва';
+              sbBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 self-start sm:self-auto';
+            }
+          }
         }
 
         renderFinanceAdvisor(m);
@@ -3302,9 +3500,19 @@
       });
 
       // Сценарии
-      document.getElementById('btn-quick-save-scenario').addEventListener('click', () => {
-        const name = prompt('Название сценария:', `Вариант ${state.scenarios.length + 1}`);
-        if (name && name.trim()) saveCurrentScenario(name.trim());
+      document.getElementById('btn-quick-save-scenario').addEventListener('click', async () => {
+        const name = await openV20Dialog({
+          title: 'Сохранить сценарий',
+          message: 'Введите название для текущего снимка финансовых расчётов:',
+          showInput: true,
+          defaultValue: `Вариант ${state.scenarios.length + 1}`,
+          placeholder: 'Например: Оптимистичный + УСН 15%',
+          confirmText: 'Сохранить'
+        });
+        if (name && name.trim()) {
+          saveCurrentScenario(name.trim());
+          showV20Toast(`Сценарий «${name.trim()}» сохранён`, 'success');
+        }
       });
 
       document.getElementById('form-save-scenario').addEventListener('submit', (e) => {
@@ -3514,8 +3722,9 @@
             saveState(state);
       
             initAll();
+            showV20Toast('Резервная копия JSON успешно загружена', 'success');
           } catch (err) {
-            alert('Не удалось загрузить JSON: ' + err.message);
+            showV20Toast('Не удалось загрузить JSON: ' + err.message, 'error');
           } finally {
             e.target.value = '';
           }
@@ -3523,11 +3732,18 @@
         reader.readAsText(file);
       });
 
-      document.getElementById('btn-reset-all').addEventListener('click', () => {
-        if (!confirm('Сбросить все товары, расходы, премии, сценарии и KPI к исходным значениям?')) return;
+      document.getElementById('btn-reset-all').addEventListener('click', async () => {
+        const ok = await openV20Dialog({
+          title: 'Сброс всех данных',
+          message: 'Сбросить все товары, расходы, премии, сценарии, KPI и недельные метрики к исходным значениям?',
+          confirmText: 'Сбросить всё',
+          danger: true
+        });
+        if (!ok) return;
         state = createDefaultState();
         saveState(state);
         initAll();
+        showV20Toast('Все настройки сброшены к исходным значениям', 'info');
       });
 
 
@@ -4547,11 +4763,18 @@
           saveState(state);
         });
 
-        document.getElementById('m-btn-add-week').addEventListener('click', () => {
+        document.getElementById('m-btn-add-week').addEventListener('click', async () => {
           const weeks = getMetricsWeeks();
           const last = weeks[weeks.length - 1];
           const nextNum = (last ? last.num : 47) + 1;
-          const label = prompt(`Введите период для ${nextNum}-й недели (например, 23.11–28.11):`, '');
+          const label = await openV20Dialog({
+            title: `Новая ${nextNum}-я неделя`,
+            message: `Введите календарный период для ${nextNum}-й недели (например, 23.11–28.11):`,
+            showInput: true,
+            defaultValue: '',
+            placeholder: '23.11–28.11',
+            confirmText: 'Создать неделю'
+          });
           if (!label || !label.trim()) return;
           const clonePallets = JSON.parse(JSON.stringify(last.pallets));
           const cloneTeams = last.smallInvoices.byTeam.map(t => ({ ...t, small: 0, large: 0 }));
@@ -4583,6 +4806,7 @@
           state.metrics.selectedWeekId = newWeek.id;
           saveState(state);
           switchMetricsSubTab('input');
+          showV20Toast(`Добавлена ${nextNum}-я неделя (${label.trim()})`, 'success');
         });
 
         document.querySelectorAll('.m-dir-pill').forEach(btn => {
@@ -4835,6 +5059,12 @@
           if (!actBtn) return;
           const act = actBtn.dataset.advisorAction;
           const val = Number(actBtn.dataset.advisorVal);
+          const withCompare = actBtn.dataset.advisorCompare === '1';
+
+          if (withCompare) {
+            saveCurrentScenario(`До оптимизации (${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`);
+          }
+
           if (act === 'set_points' && val > 0) {
             state.params.ordersPerTrip = val;
           } else if (act === 'set_be_orders' && val > 0) {
@@ -4843,8 +5073,16 @@
             state.params.taxMode = 'usn_profit';
             state.params.taxRate = 15;
           }
+
           syncParamInputs();
           updateFinanceUI();
+
+          if (withCompare) {
+            saveCurrentScenario(`После: ${actBtn.parentElement.querySelector('[data-advisor-action]')?.textContent?.trim() || 'Оптимизация'}`);
+            showV20Toast('Сохранены сценарии «До» и «После» во вкладке «Сравнение сценариев»', 'success');
+          } else {
+            showV20Toast('Рекомендация применена к расчёту', 'success');
+          }
           saveState(state);
         });
       };
